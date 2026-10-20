@@ -1,0 +1,421 @@
+### Успешные запросы (ACCEPTED) (10 баллов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 28,
+    "monthly_income": 45000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (10 баллов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79223456789",
+    "age": 28,
+    "monthly_income": 45000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (7 баллов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79223456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (6 баллов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79423456789",
+    "age": 25,
+    "monthly_income": 30000,
+    "employment_type": "freelance",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (REJECTED) (6 баллов) (Недостаточно баллов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79523456789",
+    "age": 25,
+    "monthly_income": 30000,
+    "employment_type": "freelance",
+    "has_property": true
+  },
+  "products": [
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (REJECTED) (<4 баллов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": 30000,
+    "employment_type": "freelance",
+    "has_property": false
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (REJECTED) (нет продуктов)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 28,
+    "monthly_income": 45000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+  ]
+}
+
+### Успешные запросы (REJECTED) (<18 лет)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 17,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (REJECTED) (доход < 10 000)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": 9999,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Успешные запросы (REJECTED) (безработный)
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "unemployed",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+
+
+###
+Просмотр записей в памяти.
+---------------------------------------------------
+###
+GET http://127.0.0.1:8000/api/scoring/_debug/clients
+Content-Type: application/json
+
+
+###
+Провальные запросы:
+---------------------------------------------------
+
+### Нет поля у одного из products
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Нет поля age у user_data
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+###
+Провальные запросы (валидация phone:):
+---------------------------------------------------
+
+###  1-я цифра не 7
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "99123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### 10 цифр
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "7912345678",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### 12 цифр
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "791234567891",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Пробел в номере
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "7 9123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### Буквы в номере
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "7qwertyuiop",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+
+###
+Провальные запросы (валидация age:):
+---------------------------------------------------
+
+### < 0 лет
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": -5,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### > 120 лет
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 121,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+
+### 
+Провальные запросы (валидация monthly_income:):
+---------------------------------------------------
+### < 0
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": -10000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+### 
+Провальные запросы (валидация employment_type:):
+---------------------------------------------------
+###
+POST http://127.0.0.1:8000/api/scoring/pioneer
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "полная занятость",
+    "has_property": true
+  },
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
