@@ -1,0 +1,76 @@
+stages:
+  - checks
+  - tests
+
+default:
+  interruptible: true
+
+variables:
+  POETRY_VIRTUALENVS_CREATE: "false"
+  SERVICES: "flow-selection-service scoring-service"
+
+.run-rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+.ruff-base:
+  extends:
+    - .run-rules
+  stage: checks
+  image: python:3.12-slim
+  tags:
+    - docker
+  parallel:
+    matrix:
+      - SERVICE:
+          - flow-selection-service
+          - scoring-service
+  before_script:
+    - pip install ruff==0.16.8
+
+.poetry-base:
+  extends:
+    - .run-rules
+  image: python:3.12-slim
+  tags:
+    - docker
+  parallel:
+    matrix:
+      - SERVICE:
+          - flow-selection-service
+          - scoring-service
+  before_script:
+    - pip install poetry
+
+ruff-check:
+  extends:
+    - .ruff-base
+  script:
+    - cd "$SERVICE"
+    - ruff check .
+
+ruff-format:
+  extends:
+    - .ruff-base
+  script:
+    - cd "$SERVICE"
+    - ruff format --check .
+
+mypy:
+  extends:
+    - .poetry-base
+  stage: checks
+  script:
+    - cd "$SERVICE"
+    - poetry install --with dev --no-interaction --no-ansi
+    - poetry run mypy src
+
+tests:
+  extends:
+    - .poetry-base
+  stage: tests
+  script:
+    - cd "$SERVICE"
+    - poetry install --with dev --no-interaction --no-ansi
+    - poetry run pytest

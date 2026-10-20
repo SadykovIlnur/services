@@ -1,0 +1,39 @@
+from decimal import Decimal
+from typing import Any
+
+import pytest
+
+from app.constants import FULL_TIME
+from app.schemas.credit_client import UserData
+from app.schemas.product import CreditProduct
+
+
+@pytest.fixture
+def user_data_factory():
+    """Фикстура-фабрика для создания объектов UserData."""
+    def create(**overrides: Any):
+        user_data: dict[str, Any] = {
+            "phone": "79123456789",
+            "age": 28,
+            "monthly_income": 45_000,
+            "employment_type": FULL_TIME,
+            "has_property": True,
+        }
+        user_data.update(overrides)
+        return UserData(**user_data)
+    return create
+
+
+@pytest.fixture
+def credit_product_factory():
+    """Фикстура-фабрика для создания объектов CreditProduct."""
+    def create(**overrides: Any):
+        credit_product: dict[str, Any] = {
+            "name": "MicroLoan",
+            "max_amount": 30_000,
+            "term_days": 30,
+            "interest_rate_daily": Decimal("2.0"),
+        }
+        credit_product.update(overrides)
+        return CreditProduct(**credit_product)
+    return create
