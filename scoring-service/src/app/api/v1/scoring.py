@@ -1,39 +1,79 @@
-import asyncio
+from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 
 from app.constants import ACCEPTED
-from app.schemas.credit_client import UserData
-from app.schemas.scoring import ScoringRequest, ScoringResponse
-from app.scoring.score_calculate import scoring
+from app.schemas.scoring import (
+    PionerScoringRequest,
+    RepeaterScoringRequest,
+    ScoringResponse,
+)
+from app.scoring.score_calculate import pioneer_scoring, repeater_scoring
+from app.storage.in_memory_storage import (
+    build_history_record,
+    in_memory_storage,
+)
 
 
 router = APIRouter(prefix="/scoring", tags=["Scoring"])
-_credit_client_base: dict[str, UserData] = {}
-_credit_client_lock = asyncio.Lock()
-
-
-async def _save_credit_client_data(user_data: UserData) -> None:
-    """Сохраняет профиль клиента по номеру телефона."""
-    async with _credit_client_lock:
-        _credit_client_base[user_data.phone] = user_data
 
 
 @router.post("/pioneer", response_model=ScoringResponse)
-async def pioneer_scoring(request: ScoringRequest) -> ScoringResponse:
+async def post_pioneer(request: PionerScoringRequest) -> ScoringResponse:
     """
     Возвращает решение по скорингу на основе данных пользователя и
-    списка продуктов и один продукт при одобрении. Сохраняет профиль клиента.
+    списка продуктов и один продукт при одобрении.
+    Сохраняет профиль клиента и одобренный продукт.
+    Для клиента - pioneer.
     """
-    response = await scoring(request)
-    if response.decision == ACCEPTED:
-        await _save_credit_client_data(request.user_data)
+    response = await pioneer_scoring(request.user_data, request.products)
+    if response.decision == ACCEPTED and response.product is not None:
+        await in_memory_storage.save_client(request.user_data)
+        await in_memory_storage.add_history(
+            request.user_data.phone,
+            build_history_record(response.product),
+        )
+    return response
+
+
+@router.post("/repeater", response_model=ScoringResponse)
+async def post_repeater(request: RepeaterScoringRequest) -> ScoringResponse:
+    """
+    Возвращает решение по скорингу на основе данных пользователя и
+    списка продуктов и один продукт при одобрении. Обновляет профиль клиента.
+    Для клиента - repeater.
+    """
+    credit_client = await in_memory_storage.get_client(request.phone)
+    if credit_client is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="""Такого клиента не существует.""",
+        )
+
+    response = await repeater_scoring(
+        credit_client.user_data, credit_client.credit_history, request.products
+    )
+    if response.decision == ACCEPTED and response.product is not None:
+        await in_memory_storage.add_history(
+            request.phone,
+            build_history_record(response.product),
+        )
     return response
 
 
 @router.get("/_debug/clients", include_in_schema=False)
-async def get_clients_base() -> dict[str, UserData]:
+async def get_clients_base() -> dict[str, Any]:
     """
-    Возвращает список клиентов, сохраненных в памяти. Временный debug-endpoint.
+    Возвращает список клиентов с кредитной историей, сохраненных в памяти.
+    Временный debug-endpoint.
     """
-    return _credit_client_base
+    clients = await in_memory_storage.get_all_clients()
+    return {
+        phone: {
+            "user_data": user_data.user_data.model_dump(),
+            "credit_history": [
+                record.model_dump() for record in user_data.credit_history
+            ],
+        }
+        for phone, user_data in clients.items()
+    }

@@ -1,16 +1,13 @@
-from collections.abc import AsyncIterator
+from collections.abc import Iterator
 
-import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
+import pytest
+from fastapi.testclient import TestClient
 
-from app.constants import TEST_URL
 from app.service import app
 
 
-@pytest_asyncio.fixture
-async def client() -> AsyncIterator[AsyncClient]:
-    """Создаёт HTTP-клиент для тестирования."""
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url=TEST_URL
-    ) as async_client:
-        yield async_client
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    """Создаёт тестовый клиент."""
+    with TestClient(app) as test_client:
+        yield test_client

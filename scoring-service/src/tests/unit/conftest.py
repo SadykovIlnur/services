@@ -1,10 +1,12 @@
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
-from app.constants import FULL_TIME
+from app.constants import ADVANTAGE_PLUS, CLOSED, FULL_TIME, MICRO_LOAN
 from app.schemas.credit_client import UserData
+from app.schemas.credit_history import CreditHistory
 from app.schemas.product import CreditProduct
 
 
@@ -29,11 +31,31 @@ def credit_product_factory():
     """Фикстура-фабрика для создания объектов CreditProduct."""
     def create(**overrides: Any):
         credit_product: dict[str, Any] = {
-            "name": "MicroLoan",
+            "name": MICRO_LOAN,
             "max_amount": 30_000,
             "term_days": 30,
             "interest_rate_daily": Decimal("2.0"),
         }
         credit_product.update(overrides)
         return CreditProduct(**credit_product)
+    return create
+
+
+@pytest.fixture
+def credit_history_factory():
+    """Фикстура-фабрика для создания объектов CreditHistory."""
+    def create(**overrides: Any):
+        today = datetime.now(tz=UTC).date()
+        default_issue_date = today - timedelta(days=100)
+        default_close_date = today - timedelta(days=60)
+        credit_history: dict[str, Any] = {
+            "product_name": ADVANTAGE_PLUS,
+            "amount": 100_000,
+            "issue_date": default_issue_date,
+            "term_days": 30,
+            "status": CLOSED,
+            "close_date": default_close_date,
+        }
+        credit_history.update(overrides)
+        return CreditHistory(**credit_history)
     return create

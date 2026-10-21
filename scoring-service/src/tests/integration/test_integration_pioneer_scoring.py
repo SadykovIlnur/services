@@ -1,41 +1,26 @@
+import asyncio
 from decimal import Decimal
-from typing import Any
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.constants import ACCEPTED, FREELANCE, FULL_TIME, REJECTED, UNEMPLOYED
-from app.api.v1.scoring import _credit_client_base
-
-
-def _user_data(**overrides: Any) -> dict[str, Any]:
-    """Формирует словарь с данными клиента для запросов."""
-    data = {
-        "phone": "79123456789",
-        "age": 28,
-        "monthly_income": 45_000,
-        "employment_type": FULL_TIME,
-        "has_property": True,
-    }
-    data.update(overrides)
-    return data
-
-
-def _product(
-    name: str,
-    *,
-    max_amount: int = 100_000,
-    term_days: int = 30,
-    interest_rate_daily: float | str = 2.0,
-) -> dict[str, Any]:
-    """Формирует словарь с описанием кредитного продукта для запросов."""
-    return {
-        "name": name,
-        "max_amount": max_amount,
-        "term_days": term_days,
-        "interest_rate_daily": interest_rate_daily,
-    }
+from app.constants import (
+    ACCEPTED,
+    CONSUMER_LOAN,
+    FREELANCE,
+    FULL_TIME,
+    QUICK_MONEY,
+    MICRO_LOAN,
+    REJECTED,
+    UNEMPLOYED
+)
+from app.storage.in_memory_storage import in_memory_storage
+from tests.integration.helpers import (
+    get_client_or_fail,
+    make_product as _product,
+    make_user_data as _user_data
+)
 
 
 class TestPioneerAccepted:
@@ -46,32 +31,32 @@ class TestPioneerAccepted:
         request_data = {
             "user_data": _user_data(),
             "products": [
-                _product("MicroLoan"),
-                _product("QuickMoney"),
-                _product("ConsumerLoan"),
+                _product(MICRO_LOAN),
+                _product(QUICK_MONEY),
+                _product(CONSUMER_LOAN),
             ],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
         assert response_data["decision"] == ACCEPTED
-        assert response_data["product"]["name"] == "ConsumerLoan"
+        assert response_data["product"]["name"] == CONSUMER_LOAN
 
     def test_accepted_with_average_score(self, client: TestClient) -> None:
         """7 баллов. Выбирается средний продукт."""
         request_data = {
             "user_data": _user_data(age=25, monthly_income=10_000),
             "products": [
-                _product("MicroLoan"),
-                _product("QuickMoney"),
-                _product("ConsumerLoan"),
+                _product(MICRO_LOAN),
+                _product(QUICK_MONEY),
+                _product(CONSUMER_LOAN),
             ],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
         assert response_data["decision"] == ACCEPTED
-        assert response_data["product"]["name"] == "QuickMoney"
+        assert response_data["product"]["name"] == QUICK_MONEY
 
     def test_accepted_with_low_score(self, client: TestClient) -> None:
         """6 баллов. Выбирается худший продукт."""
@@ -83,21 +68,21 @@ class TestPioneerAccepted:
                 has_property=True,
             ),
             "products": [
-                _product("MicroLoan"),
-                _product("QuickMoney"),
-                _product("ConsumerLoan"),
+                _product(MICRO_LOAN),
+                _product(QUICK_MONEY),
+                _product(CONSUMER_LOAN),
             ],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
         assert response_data["decision"] == ACCEPTED
-        assert response_data["product"]["name"] == "MicroLoan"
+        assert response_data["product"]["name"] == MICRO_LOAN
 
     def test_response_returns_request_data(self, client: TestClient) -> None:
         """Поля продукта в ответе и запросе совпадают."""
         credit_product = _product(
-            "MicroLoan",
+            MICRO_LOAN,
             max_amount=111_111,
             term_days=11,
             interest_rate_daily="1.5",
@@ -108,14 +93,13 @@ class TestPioneerAccepted:
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         response_data = response.json()
-        product_response_data = response_data["product"]
         assert response.status_code == status.HTTP_200_OK
         assert response_data["decision"] == ACCEPTED
-        assert product_response_data["name"] == "MicroLoan"
-        assert product_response_data["max_amount"] == 111_111
-        assert product_response_data["term_days"] == 11
+        assert response_data["product"]["name"] == MICRO_LOAN
+        assert response_data["product"]["max_amount"] == 111_111
+        assert response_data["product"]["term_days"] == 11
         assert Decimal(
-            str(product_response_data["interest_rate_daily"])
+            str(response_data["product"]["interest_rate_daily"])
         ) == Decimal("1.5")
 
 
@@ -126,12 +110,11 @@ class TestPioneerRejected:
         """Возраст менее 18 лет."""
         request_data = {
             "user_data": _user_data(age=17),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
-        response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
-        assert response_data == {"decision": REJECTED, "product": None}
+        assert response.json() == {"decision": REJECTED, "product": None}
 
     def test_rejected_when_income_below_10000(
         self, client: TestClient
@@ -139,7 +122,7 @@ class TestPioneerRejected:
         """Ежемесячный доход менее 10000."""
         request_data = {
             "user_data": _user_data(monthly_income=9_999),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         response_data = response.json()
@@ -150,7 +133,7 @@ class TestPioneerRejected:
         """Статус занятости: безработный."""
         request_data = {
             "user_data": _user_data(employment_type=UNEMPLOYED),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         response_data = response.json()
@@ -167,15 +150,14 @@ class TestPioneerRejected:
                 has_property=False,
             ),
             "products": [
-                _product("MicroLoan"),
-                _product("QuickMoney"),
-                _product("ConsumerLoan"),
+                _product(MICRO_LOAN),
+                _product(QUICK_MONEY),
+                _product(CONSUMER_LOAN),
             ],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
-        response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
-        assert response_data == {"decision": REJECTED, "product": None}
+        assert response.json() == {"decision": REJECTED, "product": None}
 
     def test_rejected_when_products_list_is_empty(
         self, client: TestClient
@@ -183,9 +165,8 @@ class TestPioneerRejected:
         """Пустой список кредитных продуктов."""
         request_data = {"user_data": _user_data(), "products": []}
         response = client.post("/api/scoring/pioneer", json=request_data)
-        response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
-        assert response_data == {"decision": REJECTED, "product": None}
+        assert response.json() == {"decision": REJECTED, "product": None}
 
     def test_rejected_when_products_have_unknown_names(
         self, client: TestClient
@@ -196,9 +177,8 @@ class TestPioneerRejected:
             "products": [_product("qwerty"), _product("ConsumerLaon")],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
-        response_data = response.json()
         assert response.status_code == status.HTTP_200_OK
-        assert response_data == {"decision": REJECTED, "product": None}
+        assert response.json() == {"decision": REJECTED, "product": None}
 
 
 class TestPioneerValidation:
@@ -221,7 +201,7 @@ class TestPioneerValidation:
         """Неправильно указан номер телефона."""
         request_data = {
             "user_data": _user_data(phone=phone),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -237,7 +217,7 @@ class TestPioneerValidation:
         """Неправильно указан возраст."""
         request_data = {
             "user_data": _user_data(age=age),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -246,7 +226,7 @@ class TestPioneerValidation:
         """Неправильно указан доход."""
         request_data = {
             "user_data": _user_data(monthly_income=-10_000),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -255,7 +235,7 @@ class TestPioneerValidation:
         """Неправильно указан тип занятости."""
         request_data = {
             "user_data": _user_data(employment_type="полная занятость"),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -273,7 +253,7 @@ class TestPioneerValidation:
 
     def test_invalid_product_field(self, client: TestClient) -> None:
         """В запросе невалидное поле interest_rate_daily в products."""
-        credit_product = _product("MicroLoan")
+        credit_product = _product(MICRO_LOAN)
         credit_product["interest_rate_daily"] = "not decimal"
         request_data = {
             "user_data": _user_data(),
@@ -284,7 +264,7 @@ class TestPioneerValidation:
 
     def test_missing_user_data(self, client: TestClient) -> None:
         """В запросе отсутствует поле user_data."""
-        request_data = {"products": [_product("MicroLoan")]}
+        request_data = {"products": [_product(MICRO_LOAN)]}
         response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -294,7 +274,7 @@ class TestPioneerValidation:
         credit_client["extra_field"] = "value"
         request_data = {
             "user_data": credit_client,
-            "products": [_product("MicroLoan")]
+            "products": [_product(MICRO_LOAN)]
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -306,26 +286,27 @@ class TestClientProfileStorage:
     def test_accepted_saves_profile(self, client: TestClient) -> None:
         """При accepted профиль клиента сохраняется."""
         phone = "79123456789"
-        storage = _credit_client_base
         request_data = {
             "user_data": _user_data(phone=phone),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
+        storage = asyncio.run(in_memory_storage.get_all_clients())
         assert response.json()["decision"] == ACCEPTED
         assert phone in storage
-        assert storage[phone].phone == phone
+        assert storage[phone].user_data.phone == phone
 
     def test_rejected_does_not_save_profile(self, client: TestClient) -> None:
         """При rejected профиль клиента не сохраняется."""
         phone = "79123456789"
         request_data = {
             "user_data": _user_data(phone=phone, age=17),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         response = client.post("/api/scoring/pioneer", json=request_data)
+        storage = asyncio.run(in_memory_storage.get_all_clients())
         assert response.json()["decision"] == REJECTED
-        assert phone not in _credit_client_base
+        assert phone not in storage
 
     def test_accepted_overwrites_previous_profile(
         self, client: TestClient
@@ -334,38 +315,37 @@ class TestClientProfileStorage:
         phone = "79123456789"
         first_request_data = {
             "user_data": _user_data(phone=phone, age=30),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
         second_request_data = {
             "user_data": _user_data(phone=phone, age=40),
-            "products": [_product("MicroLoan")],
+            "products": [_product(MICRO_LOAN)],
         }
-        assert (
-            client.post(
-                "/api/scoring/pioneer", json=first_request_data
-            ).json()["decision"] == ACCEPTED
+        first_response = client.post(
+            "/api/scoring/pioneer", json=first_request_data
         )
-        assert (
-            client.post(
-                "/api/scoring/pioneer", json=second_request_data
-            ).json()["decision"] == ACCEPTED
+        second_response = client.post(
+            "/api/scoring/pioneer", json=second_request_data
         )
-        assert _credit_client_base[phone].age == 40
+        credit_client = get_client_or_fail(phone)
+        assert first_response.json()["decision"] == ACCEPTED
+        assert second_response.json()["decision"] == ACCEPTED
+        assert credit_client.user_data.age == 40
 
     def test_different_profiles_are_saved(self, client: TestClient) -> None:
         """Профили разных клиентов успешно сохраняются."""
         phones = ["79123456789", "71123456789"]
-        storage = _credit_client_base
         for phone in phones:
             request_data = {
                 "user_data": _user_data(phone=phone),
-                "products": [_product("MicroLoan")],
+                "products": [_product(MICRO_LOAN)],
             }
             response = client.post("/api/scoring/pioneer", json=request_data)
             assert response.json()["decision"] == ACCEPTED
+        storage = asyncio.run(in_memory_storage.get_all_clients())
         for phone in phones:
-            assert phone in _credit_client_base
-            assert storage[phone].phone == phone
+            assert phone in storage
+            assert storage[phone].user_data.phone == phone
 
     def test_saved_data_matches_request_data(self, client: TestClient) -> None:
         """В хранилище лежат теже данные клиента, что были в запросе."""
@@ -379,9 +359,10 @@ class TestClientProfileStorage:
         )
         response = client.post(
             "/api/scoring/pioneer",
-            json={"user_data": user, "products": [_product("MicroLoan")]}
+            json={"user_data": user, "products": [_product(MICRO_LOAN)]}
         )
-        saved_data = _credit_client_base[phone]
+        credit_client = get_client_or_fail(phone)
+        saved_data = credit_client.user_data
         assert response.status_code == status.HTTP_200_OK
         assert saved_data.phone == phone
         assert saved_data.age == 28
