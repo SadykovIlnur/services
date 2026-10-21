@@ -1,0 +1,320 @@
+### REPEATER REPEATER REPEATER REPEATER REPEATER REPEATER REPEATER
+
+
+###
+Просмотр записей в памяти.
+---------------------------------------------------
+###
+GET http://127.0.0.1:8000/api/scoring/_debug/clients
+Content-Type: application/json
+
+
+###
+Успешные запросы:
+---------------------------------------------------
+
+### Успешные запросы (ACCEPTED) (17 баллов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (9 баллов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111112",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (7 баллов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111113",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (17 баллов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79211111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8}
+  ]
+}
+
+### Успешные запросы (ACCEPTED) (11 баллов) (пустая история)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79121111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (REJECTED) (7 баллов) (Недостаточно баллов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79311111111",
+  "products": [
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (REJECTED) (<6 баллов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111116",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (REJECTED) (нет продуктов)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79411111111",
+  "products": []
+}
+
+### Успешные запросы (REJECTED) (<18 лет)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111114",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (REJECTED) (открытый кредит)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111115",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (REJECTED) (просрочка в истории)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111117",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Успешные запросы (REJECTED) (Передан неправильный список кредитных продуктов.)
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79511111111",
+  "products": [
+    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
+    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
+    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
+  ]
+}
+
+
+
+###
+Провальные запросы:
+---------------------------------------------------
+### Ошибка 404
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79999999999",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+
+### Нет поля у одного из products
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79511111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Нет поля phone
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Extra field
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79511111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ],
+  "extra_field": "extra_field"
+}
+
+###
+Провальные запросы (валидация phone:):
+---------------------------------------------------
+
+###  1-я цифра не 7
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "89511111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### 10 цифр
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "7951111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### 12 цифр
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "795111111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Пробел в номере
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "7 9511111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### Буквы в номере
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "7951qwe1111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+
+###
+Провальные запросы (валидация products:):
+---------------------------------------------------
+
+### max_amount < 0
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79511111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": -120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
+### term_days < 0
+POST http://127.0.0.1:8000/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79511111111",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": -90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}

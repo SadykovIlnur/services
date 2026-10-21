@@ -1,21 +1,34 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
-from app.constants import ACCEPTED, FREELANCE, FULL_TIME, REJECTED, UNEMPLOYED
+from app.constants import (
+    ACCEPTED,
+    ADVANTAGE_PLUS,
+    CONSUMER_LOAN,
+    CLOSED,
+    FREELANCE,
+    FULL_TIME,
+    LOYALTY_LOAN,
+    PRIME_CREDIT,
+    QUICK_MONEY,
+    MICRO_LOAN,
+    OPEN,
+    PIONEER_CREDIT_PRODUCT_MIN_SCORES,
+    REJECTED,
+    UNEMPLOYED
+)
 from app.scoring.score_calculate import (
-    calculate_age_score,
-    calculate_employment_type_score,
-    calculate_has_property_score,
-    calculate_monthly_income_score,
-    calculate_score,
-    instant_rejection,
-    scoring,
+    instant_rejection_peoneer,
+    instant_rejection_repeater,
+    pioneer_scoring,
+    repeater_scoring,
     select_product,
 )
-from app.schemas.scoring import ScoringRequest
 
 
-class TestInstantRejection:
-    """Тесты немедленного отказа в скоринге."""
+class TestInstantRejectionPeoneer:
+    """Тесты немедленного отказа в скоринге (peoneer)."""
 
     @pytest.mark.parametrize(
         "age",
@@ -27,7 +40,7 @@ class TestInstantRejection:
     )
     def test_underage_is_rejected(self, user_data_factory, age: int) -> None:
         """Возраст менее 18 лет."""
-        assert instant_rejection(user_data_factory(age=age)) is True
+        assert instant_rejection_peoneer(user_data_factory(age=age))
 
     @pytest.mark.parametrize(
         "income",
@@ -41,138 +54,103 @@ class TestInstantRejection:
         self, user_data_factory, income: int
     ) -> None:
         """Ежемесячный доход менее 10000."""
-        assert instant_rejection(
+        assert instant_rejection_peoneer(
             user_data_factory(monthly_income=income)
-        ) is True
+        )
 
     def test_unemployed_is_rejected(self, user_data_factory) -> None:
         """Статус занятости: безработный."""
         user = user_data_factory(employment_type=UNEMPLOYED)
-        assert instant_rejection(user) is True
+        assert instant_rejection_peoneer(user)
 
     def test_valid_data_is_not_rejected(self, user_data_factory) -> None:
         """Валидные минимальные требования не отклоняется."""
         user = user_data_factory(age=18, monthly_income=10_000)
-        assert instant_rejection(user) is False
+        assert not instant_rejection_peoneer(user)
 
     def test_boundary_age_is_not_rejected(self, user_data_factory) -> None:
         """Проверка пограничных значений (возраст 18 лет)."""
-        assert instant_rejection(user_data_factory(age=18)) is False
+        assert not instant_rejection_peoneer(user_data_factory(age=18))
 
     def test_boundary_monthly_income_is_not_rejected(
             self, user_data_factory
     ) -> None:
         """Проверка пограничных значений (доход 10_000)."""
-        assert instant_rejection(
+        assert not instant_rejection_peoneer(
             user_data_factory(monthly_income=10_000)
-        ) is False
-
-
-@pytest.mark.parametrize(
-    ("age", "score"),
-    [
-        pytest.param(0, 0, id="zero_age"),
-        pytest.param(1, 0, id="below_min_age"),
-        pytest.param(17, 0, id="one_year_below_min"),
-        pytest.param(18, 1, id="age_lower_boundary"),
-        pytest.param(19, 1, id="lower_range_inside"),
-        pytest.param(25, 1, id="lower_range_upper_boundary"),
-        pytest.param(26, 3, id="middle_range_lower_boundary"),
-        pytest.param(39, 3, id="middle_range_inside"),
-        pytest.param(40, 3, id="middle_range_upper_boundary"),
-        pytest.param(41, 2, id="older_range_lower_boundary"),
-        pytest.param(119, 2, id="older_range_inside"),
-        pytest.param(120, 2, id="older_range_upper_boundary"),
-    ],
-)
-def test_calculate_age_score(age: int, score: int) -> None:
-    """Корректное начисление баллов за возраст."""
-    assert calculate_age_score(age) == score
-
-
-@pytest.mark.parametrize(
-    ("monthly_income", "score"),
-    [
-        pytest.param(0, 0, id="zero_income"),
-        pytest.param(9_999, 0, id="one_below_min"),
-        pytest.param(10_000, 1, id="low_range_lower_boundary"),
-        pytest.param(15_000, 1, id="low_range_inside"),
-        pytest.param(29_999, 1, id="low_range_upper_boundary"),
-        pytest.param(30_000, 2, id="middle_range_lower_boundary"),
-        pytest.param(35_000, 2, id="middle_range_inside"),
-        pytest.param(49_999, 2, id="middle_range_upper_boundary"),
-        pytest.param(50_000, 3, id="high_range_lower_boundary"),
-        pytest.param(1_000_000, 3, id="high_range_inside"),
-    ],
-)
-def test_calculate_monthly_income_score(
-    monthly_income: int, score: int
-) -> None:
-    """Корректное начисление баллов за доход."""
-    assert calculate_monthly_income_score(monthly_income) == score
-
-
-@pytest.mark.parametrize(
-    ("employment_type", "score"),
-    [
-        (FREELANCE, 1),
-        (FULL_TIME, 3),
-        (UNEMPLOYED, 0),
-    ],
-)
-def test_calculate_employment_type_score(
-    employment_type: str, score: int
-) -> None:
-    """Корректное начисление баллов за тип занятости."""
-    assert calculate_employment_type_score(employment_type) == score
-
-
-@pytest.mark.parametrize(
-    ("has_property", "score"),
-    [
-        pytest.param(True, 2, id="has_property"),
-        pytest.param(False, 0, id="has_no_property"),
-    ],
-)
-def test_calculate_has_property_score(
-    has_property: bool, score: int
-) -> None:
-    """Корректное начисление баллов за наличие недвижимости."""
-    assert calculate_has_property_score(has_property) == score
-
-
-class TestCalculateScore:
-    """Проверяют корректный подсчет итоговых баллов."""
-
-    def test_max_score(self, user_data_factory) -> None:
-        """Максимально возможная сумма баллов (11)."""
-        user_data = user_data_factory(
-            age=28,
-            monthly_income=50_000,
-            employment_type=FULL_TIME,
-            has_property=True,
         )
-        assert calculate_score(user_data) == 3 + 3 + 3 + 2
 
-    def test_minimal_score(self, user_data_factory) -> None:
-        """Минимально возможная сумма баллов (3)."""
-        user_data = user_data_factory(
-            age=18,
-            monthly_income=10_000,
-            employment_type=FREELANCE,
-            has_property=False,
-        )
-        assert calculate_score(user_data) == 1 + 1 + 1 + 0
 
-    def test_middle_score(self, user_data_factory) -> None:
-        """Средняя сумма баллов (7)."""
-        user_data = user_data_factory(
-            age=25,
-            monthly_income=10_000,
-            employment_type=FULL_TIME,
-            has_property=True,
+class TestInstantRejectionRepeater:
+    """Тесты немедленного отказа в скоринге (repeater)."""
+
+    def test_empty_history_is_not_rejected(self, user_data_factory) -> None:
+        """Пустая история не отклоняется."""
+        assert not instant_rejection_repeater(user_data_factory(), [])
+
+    @pytest.mark.parametrize("age", [0, 10, 17])
+    def test_underage_repeater_is_rejected(
+        self, user_data_factory, credit_history_factory, age: int
+    ) -> None:
+        """Возраст менее 18 лет."""
+        assert instant_rejection_repeater(user_data_factory(age=age), [])
+
+    def test_boundary_repeater_age_is_not_rejected(
+        self, user_data_factory, credit_history_factory
+    ) -> None:
+        """Проверка пограничных значений (возраст 18 лет)."""
+        assert not instant_rejection_repeater(user_data_factory(age=18), [])
+
+    def test_open_credit_is_rejected(
+        self, user_data_factory, credit_history_factory
+    ) -> None:
+        """Наличие открытого кредита."""
+        record = credit_history_factory(status=OPEN, close_date=None)
+        assert instant_rejection_repeater(user_data_factory(), [record])
+
+    def test_none_close_date_is_rejected(
+        self, user_data_factory, credit_history_factory
+    ) -> None:
+        """Запись без close_date/None - отказ."""
+        record = credit_history_factory(status=CLOSED, close_date=None)
+        assert instant_rejection_repeater(user_data_factory(), [record])
+
+    @pytest.mark.parametrize(
+        ("overdue_days", "expected_rejection"),
+        [
+            (190, True),
+            (180, False),
+        ],
+    )
+    def test_overdue_rejection(
+        self,
+        user_data_factory,
+        credit_history_factory,
+        overdue_days,
+        expected_rejection,
+    ) -> None:
+        """Просрочка более 180 дней - отказ."""
+        today = datetime.now(tz=UTC).date()
+        term_days = 30
+        time_delta = overdue_days + term_days
+        record = credit_history_factory(
+            issue_date=today - timedelta(days=time_delta),
+            term_days=term_days,
+            close_date=today,
+            status=CLOSED,
         )
-        assert calculate_score(user_data) == 1 + 1 + 3 + 2
+        assert instant_rejection_repeater(
+            user_data_factory(),
+            [record]
+        ) is expected_rejection
+
+    def test_valid_history_is_not_rejected(
+        self, user_data_factory, credit_history_factory
+    ) -> None:
+        """Валидные минимальные требования не отклоняется."""
+        assert not instant_rejection_repeater(
+            user_data_factory(), [credit_history_factory()]
+        )
 
 
 class TestSelectProduct:
@@ -180,7 +158,11 @@ class TestSelectProduct:
 
     def test_empty_products_returns_none(self) -> None:
         """Пустой список продуктов возвращает None."""
-        assert select_product([], score=10) is None
+        assert select_product(
+            [],
+            score=10,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        ) is None
 
     def test_unknown_products_are_skipped(
             self, credit_product_factory
@@ -190,102 +172,128 @@ class TestSelectProduct:
             credit_product_factory(name="ConsumerLaon"),
             credit_product_factory(name="qwerty"),
         ]
-        assert select_product(products, score=10) is None
+        assert select_product(
+            products,
+            score=10,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        ) is None
 
     def test_score_below_minimum_returns_none(
         self, credit_product_factory
     ) -> None:
         """Менее 4 баллов возвращает None."""
         products = [credit_product_factory()]
-        assert select_product(products, score=4) is None
+        assert select_product(
+            products,
+            score=4,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        ) is None
 
     def test_higher_score_product(self, credit_product_factory) -> None:
         """Максимальное кол-во баллов. Выбирается лучший продукт."""
         products = [
-            credit_product_factory(name="MicroLoan"),
-            credit_product_factory(name="QuickMoney"),
-            credit_product_factory(name="ConsumerLoan"),
+            credit_product_factory(name=MICRO_LOAN),
+            credit_product_factory(name=QUICK_MONEY),
+            credit_product_factory(name=CONSUMER_LOAN),
         ]
-        result = select_product(products, score=10)
+        result = select_product(
+            products,
+            score=10,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        )
         assert result is not None
-        assert result.name == "ConsumerLoan"
+        assert result.name == CONSUMER_LOAN
 
     def test_lower_score_product(self, credit_product_factory) -> None:
         """6 баллов. Выбирается худший продукт."""
         products = [
-            credit_product_factory(name="MicroLoan"),
-            credit_product_factory(name="QuickMoney"),
-            credit_product_factory(name="ConsumerLoan"),
+            credit_product_factory(name=MICRO_LOAN),
+            credit_product_factory(name=QUICK_MONEY),
+            credit_product_factory(name=CONSUMER_LOAN),
         ]
-        result = select_product(products, score=6)
+        result = select_product(
+            products,
+            score=6,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        )
         assert result is not None
-        assert result.name == "MicroLoan"
+        assert result.name == MICRO_LOAN
 
     def test_average_score_product(self, credit_product_factory) -> None:
         """7 баллов. Выбирается средний продукт."""
         products = [
-            credit_product_factory(name="MicroLoan"),
-            credit_product_factory(name="QuickMoney"),
-            credit_product_factory(name="ConsumerLoan"),
+            credit_product_factory(name=MICRO_LOAN),
+            credit_product_factory(name=QUICK_MONEY),
+            credit_product_factory(name=CONSUMER_LOAN),
         ]
-        result = select_product(products, score=7)
+        result = select_product(
+            products,
+            score=7,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        )
         assert result is not None
-        assert result.name == "QuickMoney"
+        assert result.name == QUICK_MONEY
 
     def test_products_order_in_list_doesnt_mean(
         self, credit_product_factory
     ) -> None:
         """Порядок продуктов в списке не влияет на выбор."""
         products = [
-            credit_product_factory(name="ConsumerLoan"),
-            credit_product_factory(name="MicroLoan"),
-            credit_product_factory(name="QuickMoney"),
+            credit_product_factory(name=CONSUMER_LOAN),
+            credit_product_factory(name=MICRO_LOAN),
+            credit_product_factory(name=QUICK_MONEY),
         ]
-        result = select_product(products, score=7)
+        result = select_product(
+            products,
+            score=7,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        )
         assert result is not None
-        assert result.name == "QuickMoney"
+        assert result.name == QUICK_MONEY
 
     def test_only_products_in_request_considered(
         self, credit_product_factory
     ) -> None:
         """Учитываются только продукты, переданные в запросе."""
-        products = [credit_product_factory(name="MicroLoan")]
-        result = select_product(products, score=10)
+        products = [credit_product_factory(name=MICRO_LOAN)]
+        result = select_product(
+            products,
+            score=10,
+            credit_products_min_scores=PIONEER_CREDIT_PRODUCT_MIN_SCORES
+        )
         assert result is not None
-        assert result.name == "MicroLoan"
+        assert result.name == MICRO_LOAN
 
 
-class TestScoringFunction:
-    """Проверяет выполнение скоринга и возвращаемое решение."""
+class TestPioneerScoringFunction:
+    """Проверяет выполнение скоринга и возвращаемое решение (для pioneer)."""
 
     @pytest.mark.asyncio
     async def test_accepted_with_best_score(
         self, user_data_factory, credit_product_factory
     ) -> None:
         """Максимальное кол-во баллов. Выбирается лучший продукт."""
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(),
-            products=[
-                credit_product_factory(name="MicroLoan"),
-                credit_product_factory(name="QuickMoney"),
-                credit_product_factory(name="ConsumerLoan"),
-            ],
+            credit_products=[
+                credit_product_factory(name=MICRO_LOAN),
+                credit_product_factory(name=QUICK_MONEY),
+                credit_product_factory(name=CONSUMER_LOAN),
+            ]
         )
-        response = await scoring(request)
         assert response.decision == ACCEPTED
         assert response.product is not None
-        assert response.product.name == "ConsumerLoan"
+        assert response.product.name == CONSUMER_LOAN
 
     @pytest.mark.asyncio
     async def test_rejected_when_underage(
         self, user_data_factory, credit_product_factory
     ) -> None:
         """Немедленный отказ при возрасте менее 18 лет."""
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(age=17),
-            products=[credit_product_factory()],
+            credit_products=[credit_product_factory()]
         )
-        response = await scoring(request)
         assert response.decision == REJECTED
         assert response.product is None
 
@@ -294,11 +302,9 @@ class TestScoringFunction:
         self, user_data_factory, credit_product_factory
     ) -> None:
         """Немедленный отказ при доходе менее 10000."""
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(monthly_income=5_000),
-            products=[credit_product_factory()],
-        )
-        response = await scoring(request)
+            credit_products=[credit_product_factory()])
         assert response.decision == REJECTED
         assert response.product is None
 
@@ -307,11 +313,10 @@ class TestScoringFunction:
         self, user_data_factory, credit_product_factory
     ) -> None:
         """Немедленный отказ при статусе занятости: безработный."""
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(employment_type=UNEMPLOYED),
-            products=[credit_product_factory()],
+            credit_products=[credit_product_factory()]
         )
-        response = await scoring(request)
         assert response.decision == REJECTED
         assert response.product is None
 
@@ -320,16 +325,15 @@ class TestScoringFunction:
         self, user_data_factory, credit_product_factory
     ) -> None:
         """Возвращается отказ, если нет доступных продуктов."""
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(
                 age=18,
                 monthly_income=10_000,
                 employment_type=FREELANCE,
                 has_property=False,
             ),
-            products=[credit_product_factory(name="ConsumerLoan")],
+            credit_products=[credit_product_factory(name=CONSUMER_LOAN)]
         )
-        response = await scoring(request)
         assert response.decision == REJECTED
         assert response.product is None
 
@@ -338,11 +342,10 @@ class TestScoringFunction:
         self, user_data_factory
     ) -> None:
         """Возвращается отказ при пустом списке кредитных продуктов."""
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(),
-            products=[],
+            credit_products=[]
         )
-        response = await scoring(request)
         assert response.decision == REJECTED
         assert response.product is None
 
@@ -352,9 +355,127 @@ class TestScoringFunction:
     ) -> None:
         """Поля продукта в ответе и запросе совпадают."""
         product = credit_product_factory()
-        request = ScoringRequest(
+        response = await pioneer_scoring(
             user_data=user_data_factory(),
-            products=[product],
+            credit_products=[product]
         )
-        response = await scoring(request)
+        assert response.product == product
+
+
+class TestRepeaterScoringFunction:
+    """Проверяет выполнение скоринга и возвращаемое решение (для repeater)."""
+
+    @pytest.mark.asyncio
+    async def test_accepted_with_best_product(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        credit_history_factory,
+    ) -> None:
+        """Максимальное кол-во баллов. Выбирается лучший продукт."""
+        credit_history = [
+            credit_history_factory(
+                amount=150_000,
+            )
+        ]
+        user_data = user_data_factory(
+            age=28,
+            monthly_income=50_000,
+            employment_type=FULL_TIME,
+            has_property=True,
+        )
+        response = await repeater_scoring(
+            user_data=user_data,
+            credit_history=credit_history,
+            credit_products=[
+                credit_product_factory(name=LOYALTY_LOAN),
+                credit_product_factory(name=ADVANTAGE_PLUS),
+                credit_product_factory(name=PRIME_CREDIT),
+            ],
+        )
+        assert response.decision == ACCEPTED
+        assert response.product is not None
+        assert response.product.name == PRIME_CREDIT
+
+    @pytest.mark.asyncio
+    async def test_rejected_when_repeater_underage(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        credit_history_factory,
+    ) -> None:
+        """Немедленный отказ при возрасте менее 18 лет."""
+        response = await repeater_scoring(
+            user_data=user_data_factory(age=17),
+            credit_history=[credit_history_factory()],
+            credit_products=[credit_product_factory()]
+        )
+        assert response.decision == REJECTED
+        assert response.product is None
+
+    @pytest.mark.asyncio
+    async def test_rejected_when_open_credit(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        credit_history_factory,
+    ) -> None:
+        """Немедленный отказ при наличии открытого кредита."""
+        credit_history = [
+            credit_history_factory(status=OPEN, close_date=None),
+        ]
+        response = await repeater_scoring(
+            user_data=user_data_factory(),
+            credit_history=credit_history,
+            credit_products=[credit_product_factory(name=LOYALTY_LOAN)],
+        )
+        assert response.decision == REJECTED
+        assert response.product is None
+
+    @pytest.mark.asyncio
+    async def test_rejected_when_no_suitable_product_for_repeater(
+        self,
+        user_data_factory,
+        credit_product_factory,
+    ) -> None:
+        """Возвращается отказ, если нет доступных продуктов."""
+        user_data = user_data_factory(
+            age=18,
+            monthly_income=10_000,
+            employment_type=FREELANCE,
+            has_property=False,
+        )
+        response = await repeater_scoring(
+            user_data=user_data,
+            credit_history=[],
+            credit_products=[credit_product_factory(name=PRIME_CREDIT)],
+        )
+        assert response.decision == REJECTED
+        assert response.product is None
+
+
+    @pytest.mark.asyncio
+    async def test_rejected_when_products_empty_for_repeater(
+        self, user_data_factory, credit_history_factory
+    ) -> None:
+        """Возвращается отказ при пустом списке кредитных продуктов."""
+        response = await repeater_scoring(
+            user_data=user_data_factory(),
+            credit_history=[credit_history_factory()],
+            credit_products=[],
+        )
+        assert response.decision == REJECTED
+        assert response.product is None
+
+    @pytest.mark.asyncio
+    async def test_response_returns_same_request_data_for_repeater(
+        self, user_data_factory, credit_product_factory, credit_history_factory
+    ) -> None:
+        """Поля продукта в ответе и запросе совпадают."""
+        product = credit_product_factory(name=LOYALTY_LOAN)
+        response = await repeater_scoring(
+            user_data=user_data_factory(),
+            credit_history=[credit_history_factory()],
+            credit_products=[product]
+        )
         assert response.product == product

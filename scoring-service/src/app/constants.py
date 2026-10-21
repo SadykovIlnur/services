@@ -22,6 +22,15 @@ FREELANCE: Final[EmploymentType] = "freelance"
 # Тип занятости (полная занятость)
 FULL_TIME: Final[EmploymentType] = "full_time"
 
+# Статус кредита
+type CreditStatus = Literal["open", "closed"]
+
+# Статус кредита (открыт)
+OPEN: Final[CreditStatus] = "open"
+
+# Статус кредита (закрыт)
+CLOSED: Final[CreditStatus] = "closed"
+
 # Паттерн телефонного номера
 PHONE_PATTERN = r"^7\d{10}$"
 
@@ -40,8 +49,66 @@ SCHEMAS_MAX_AGE = 120
 # Минимально-допустимое значение monthly_income (доход) в schemas
 SCHEMAS_MIN_MONTHLY_INCOME = 0
 
-CREDIT_PRODUCT_MIN_SCORES = {
-    "MicroLoan": 5,
-    "QuickMoney": 7,
-    "ConsumerLoan": 9,
+# Минимально-допустимое кол-во дней просрочки
+OVERDUE_PAYMENT_DAYS = 180
+
+# Названия кредитных продуктов
+MICRO_LOAN = "MicroLoan"
+QUICK_MONEY = "QuickMoney"
+CONSUMER_LOAN = "ConsumerLoan"
+LOYALTY_LOAN = "LoyaltyLoan"
+ADVANTAGE_PLUS = "AdvantagePlus"
+PRIME_CREDIT = "PrimeCredit"
+
+# Минимальные баллы для продуктов (pioneer)
+PIONEER_CREDIT_PRODUCT_MIN_SCORES = {
+    MICRO_LOAN: 5,
+    QUICK_MONEY: 7,
+    CONSUMER_LOAN: 9,
 }
+
+# Минимальные баллы для продуктов (repeater)
+REPEATER_CREDIT_PRODUCT_MIN_SCORES = {
+    LOYALTY_LOAN: 6,
+    ADVANTAGE_PLUS: 8,
+    PRIME_CREDIT: 10,
+}
+
+# Правила скоринга(min значение, max значение, кол-во баллов)
+
+# Баллы за возраст
+AGE_SCORES = (
+    (18, 25, 1),
+    (26, 40, 3),
+    (41, None, 2),
+)
+
+# Баллы за доход
+MONTHLY_INCOME_SCORES = (
+    (10_000, 29_999, 1),
+    (30_000, 49_999, 2),
+    (50_000, None, 3),
+)
+
+# Баллы за тип занятости
+EMPLOYMENT_TYPE_SCORES = {
+    UNEMPLOYED: 0,
+    FREELANCE: 1,
+    FULL_TIME: 3,
+}
+
+# Баллы за наличие недвижимости
+HAS_PROPERTY_SCORES = {
+    True: 2,
+    False: 0,
+}
+
+# Баллы за возраст первого кредита
+CREDIT_HISTORY_AGE_SCORES = ((366, None, 3),)
+
+# Баллы за сумму последнего кредита
+LAST_CREDIT_AMOUNT_SCORES = (
+    (100_001, None, 3),
+    (50_000, 100_000, 2),
+    (0, 49_999, 1),
+)

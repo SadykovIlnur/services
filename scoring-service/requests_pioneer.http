@@ -1,3 +1,18 @@
+### PIONEER PIONEER PIONEER PIONEER PIONEER PIONEER PIONEER PIONEER 
+
+
+###
+Просмотр записей в памяти.
+---------------------------------------------------
+###
+GET http://127.0.0.1:8000/api/scoring/_debug/clients
+Content-Type: application/json
+
+
+###
+Успешные запросы:
+---------------------------------------------------
+
 ### Успешные запросы (ACCEPTED) (10 баллов)
 POST http://127.0.0.1:8000/api/scoring/pioneer
 Content-Type: application/json
@@ -184,12 +199,6 @@ Content-Type: application/json
 
 
 
-###
-Просмотр записей в памяти.
----------------------------------------------------
-###
-GET http://127.0.0.1:8000/api/scoring/_debug/clients
-Content-Type: application/json
 
 
 ###

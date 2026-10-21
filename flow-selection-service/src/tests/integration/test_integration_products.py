@@ -1,22 +1,25 @@
 import pytest
 from fastapi import status
-from httpx import AsyncClient
+from fastapi.testclient import TestClient
 
-from app.constants import PIONEER, REPEATER
+from app.constants import (
+    PIONEER,
+    PIONEER_CREDIT_PRODUCTS,
+    REPEATER,
+    REPEATER_CREDIT_PRODUCTS,
+)
 
-pytestmark = pytest.mark.asyncio
 
-
-async def test_post_products_pioneer(client: AsyncClient):
+def test_post_products_pioneer(client: TestClient) -> None:
     """Получение списка кредитных продуктов новым клиентом."""
-    response = await client.post(
+    response = client.post(
         "/api/products",
         json={"phone": "79123456789"},
     )
     data = response.json()
     assert response.status_code == status.HTTP_200_OK
     assert data["flow_type"] == PIONEER
-    assert len(data["available_products"]) == 3
+    assert len(data["available_products"]) == len(PIONEER_CREDIT_PRODUCTS)
     assert {name["name"] for name in data["available_products"]} == {
         "MicroLoan",
         "QuickMoney",
@@ -24,15 +27,21 @@ async def test_post_products_pioneer(client: AsyncClient):
     }
 
 
-async def test_post_products_repeater(client: AsyncClient):
-    """Получение списка кредитных продуктов повторно."""
+def test_post_products_repeater(client: TestClient) -> None:
+    """Получение списка кредитных продуктов repeater-клиентом."""
     json_data = {"phone": "79123456789"}
-    await client.post("/api/products", json=json_data)
-    response = await client.post("/api/products", json=json_data)
+    client.post("/api/products", json=json_data)
+    response = client.post("/api/products", json=json_data)
+    data = response.json()
     assert response.status_code == status.HTTP_200_OK
-    assert response.json() == {
-        "flow_type": REPEATER,
-        "available_products": [],
+    assert data["flow_type"] == REPEATER
+    assert len(data["available_products"]) == len(REPEATER_CREDIT_PRODUCTS)
+    assert {
+        product_name["name"] for product_name in data["available_products"]
+    } == {
+        "LoyaltyLoan",
+        "AdvantagePlus",
+        "PrimeCredit",
     }
 
 
@@ -47,10 +56,9 @@ async def test_post_products_repeater(client: AsyncClient):
         pytest.param({}, id="missing_field"),
     ],
 )
-async def test_post_products_validation_error(
-    client: AsyncClient,
-    phone: dict[str, str],
-):
+def test_post_products_validation_error(
+    client: TestClient, phone: dict[str, str],
+) -> None:
     """Провальные запросы с неправильным номером телефона."""
-    response = await client.post("/api/products", json=phone)
+    response = client.post("/api/products", json=phone)
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

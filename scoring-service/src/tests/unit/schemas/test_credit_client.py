@@ -101,6 +101,7 @@ def test_valid_monthly_income_boundaries(user_data_factory) -> None:
     user_data = user_data_factory(monthly_income=SCHEMAS_MIN_MONTHLY_INCOME)
     assert user_data.monthly_income == SCHEMAS_MIN_MONTHLY_INCOME
 
+
 @pytest.mark.parametrize(
     "employment_type",
     [

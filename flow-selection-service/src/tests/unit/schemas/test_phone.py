@@ -11,7 +11,7 @@ from app.schemas.phone import PhoneRequest
         pytest.param("70000000000", id="valid_all_zeros"),
     ],
 )
-def test_phone_request_accepts_valid_data(phone: str):
+def test_phone_request_accepts_valid_data(phone: str) -> None:
     """Схема корректно принимает валидные данные."""
     assert PhoneRequest(phone=phone).phone == phone
 
@@ -27,7 +27,7 @@ def test_phone_request_accepts_valid_data(phone: str):
         pytest.param({}, id="missing_field"),
     ],
 )
-def test_phone_request_rejects_invalid_data(phone: str):
+def test_phone_request_rejects_invalid_data(phone: str) -> None:
     """Схема корректно обрабатывает невалидные данные."""
     with pytest.raises(ValidationError):
         PhoneRequest(phone=phone)

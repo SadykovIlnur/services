@@ -1,13 +1,18 @@
-from collections.abc import Iterator
+from collections.abc import AsyncGenerator
 
-import pytest
+import pytest_asyncio
 
-from app.api.v1.scoring import _credit_client_base
+from app.storage.in_memory_storage import in_memory_storage
+from app.storage.initial_test_datas import init_test_storage
 
 
-@pytest.fixture(autouse=True)
-def reset_clients_storage() -> Iterator[None]:
-    """Очищает хранилище клиентов до и после каждого теста."""
-    _credit_client_base.clear()
+@pytest_asyncio.fixture(autouse=True)
+async def reset_in_memory_storage() -> AsyncGenerator[None, None]:
+    """
+    Очищает хранилище клиентов до и после каждого теста;
+    наполняет тестовыми данными перед каждым тестом.
+    """
+    await in_memory_storage.clear()
+    await init_test_storage(in_memory_storage)
     yield
-    _credit_client_base.clear()
+    await in_memory_storage.clear()
