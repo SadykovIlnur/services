@@ -26,7 +26,7 @@ class InMemoryStorage:
         self._credit_client_base: dict[str, ClientStorage] = {}
         self._lock = asyncio.Lock()
 
-    async def save_client(self, user_data: UserData) -> None:
+    async def save_or_update_client(self, user_data: UserData) -> None:
         """Сохраняет/обновляет профиль клиента."""
         async with self._lock:
             existing_client = self._credit_client_base.get(user_data.phone)
@@ -59,7 +59,7 @@ class InMemoryStorage:
         async with self._lock:
             return dict(self._credit_client_base)
 
-    async def count(self) -> int:
+    async def count_clients(self) -> int:
         """Возвращает кол-во клиентов, сохраненных в памяти."""
         async with self._lock:
             return len(self._credit_client_base)

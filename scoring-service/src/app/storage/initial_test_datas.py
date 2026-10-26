@@ -45,7 +45,7 @@ async def init_test_storage(in_memory_storage: InMemoryStorage) -> None:
                 ),
             ],
         ),
-        # 2. 9 баллов
+        # 2. 8 баллов
         (
             UserData(
                 phone="79111111112",
@@ -96,7 +96,7 @@ async def init_test_storage(in_memory_storage: InMemoryStorage) -> None:
             ),
             [],
         ),
-        # 5. Отказ: открытый кредит
+        # 5. Отказ: открытый кредит, правило 180 дней
         (
             UserData(
                 phone="79111111115",
@@ -247,10 +247,50 @@ async def init_test_storage(in_memory_storage: InMemoryStorage) -> None:
             ),
             [],
         ),
+        # 13.  Отказ: просрочка в истории (открытый кредит)
+        (
+            UserData(
+                phone="79211111121",
+                age=30,
+                monthly_income=80_000,
+                employment_type=FULL_TIME,
+                has_property=True,
+            ),
+            [
+                CreditHistory(
+                    product_name=PRIME_CREDIT,
+                    amount=150_000,
+                    issue_date=today - timedelta(days=100),
+                    term_days=90,
+                    status=OPEN,
+                    close_date=None,
+                ),
+            ],
+        ),
+        # 14. Второй открытый кредит
+        (
+            UserData(
+                phone="79111111131",
+                age=35,
+                monthly_income=60_000,
+                employment_type=FULL_TIME,
+                has_property=True,
+            ),
+            [
+                CreditHistory(
+                    product_name=PRIME_CREDIT,
+                    amount=150_000,
+                    issue_date=today - timedelta(days=60),
+                    term_days=90,
+                    status=OPEN,
+                    close_date=None,
+                ),
+            ],
+        ),
     ]
 
     for user_data, credit_history in profiles:
-        await in_memory_storage.save_client(user_data)
+        await in_memory_storage.save_or_update_client(user_data)
         for credit_history_record in credit_history:
             await in_memory_storage.add_history(
                 user_data.phone, credit_history_record

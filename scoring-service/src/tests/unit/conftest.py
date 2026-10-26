@@ -47,7 +47,7 @@ def credit_history_factory():
     def create(**overrides: Any):
         today = datetime.now(tz=UTC).date()
         default_issue_date = today - timedelta(days=100)
-        default_close_date = today - timedelta(days=60)
+        default_close_date = today - timedelta(days=80)
         credit_history: dict[str, Any] = {
             "product_name": ADVANTAGE_PLUS,
             "amount": 100_000,

@@ -14,7 +14,7 @@ def storage() -> InMemoryStorage:
 
 
 class TestSaveClient:
-    """Корректная работа метода save_client."""
+    """Корректная работа метода save_or_update_client."""
 
     @pytest.mark.asyncio
     async def test_save_and_get_client(
@@ -23,8 +23,10 @@ class TestSaveClient:
         """Корректное сохранение клиента и извлечение по phone."""
         phone = "79123456789"
         user_data = user_data_factory(phone=phone)
-        await storage.save_client(user_data)
+
+        await storage.save_or_update_client(user_data)
         client = await storage.get_client(phone)
+
         assert client is not None
         assert client.user_data.phone == phone
 
@@ -39,21 +41,32 @@ class TestSaveClient:
     ) -> None:
         """Повторное сохранение перезаписывает данные клиента."""
         phone = "79123456789"
-        await storage.save_client(user_data_factory(phone=phone, age=30))
-        await storage.save_client(user_data_factory(phone=phone, age=40))
+
+        await storage.save_or_update_client(
+            user_data_factory(phone=phone, age=30)
+        )
+        await storage.save_or_update_client(
+            user_data_factory(phone=phone, age=40)
+        )
         client = await storage.get_client(phone)
+
         assert client is not None
         assert client.user_data.age == 40
-        assert await storage.count() == 1
+        assert await storage.count_clients() == 1
 
     @pytest.mark.asyncio
     async def test_different_clients(
         self, storage: InMemoryStorage, user_data_factory
     ) -> None:
         """Метод не перезаписывают данные другого клиента."""
-        await storage.save_client(user_data_factory(phone="79123456789"))
-        await storage.save_client(user_data_factory(phone="79123456780"))
-        assert await storage.count() == 2
+        await storage.save_or_update_client(
+            user_data_factory(phone="79123456789")
+        )
+        await storage.save_or_update_client(
+            user_data_factory(phone="79123456780")
+        )
+
+        assert await storage.count_clients() == 2
 
 
 class TestAddHistory:
@@ -70,9 +83,11 @@ class TestAddHistory:
         user_data = user_data_factory()
         phone = user_data.phone
         record = credit_history_factory()
-        await storage.save_client(user_data)
+
+        await storage.save_or_update_client(user_data)
         await storage.add_history(phone, record)
         client = await storage.get_client(phone)
+
         assert client is not None
         assert len(client.credit_history) == 1
         assert client.credit_history[0] == record
@@ -87,10 +102,12 @@ class TestAddHistory:
         """Записи не перезаписываются."""
         user_data = user_data_factory()
         phone = user_data.phone
-        await storage.save_client(user_data)
+
+        await storage.save_or_update_client(user_data)
         await storage.add_history(phone, credit_history_factory())
         await storage.add_history(phone, credit_history_factory())
         client = await storage.get_client(phone)
+
         assert client is not None
         assert len(client.credit_history) == 2
 
@@ -106,22 +123,24 @@ class TestAddHistory:
 
 
 @pytest.mark.asyncio
-async def test_count(storage: InMemoryStorage, user_data_factory) -> None:
-    """Корректная работа метода count."""
-    initial_count = await storage.count()
-    await storage.save_client(user_data_factory(phone="70000000000"))
-    assert initial_count == 0
-    assert await storage.count() == 1
+async def test_count_clients(storage: InMemoryStorage, user_data_factory) -> None:
+    """Корректная работа метода count_clients."""
+    initial_count_clients = await storage.count_clients()
+    await storage.save_or_update_client(user_data_factory(phone="70000000000"))
+
+    assert initial_count_clients == 0
+    assert await storage.count_clients() == 1
 
 
 @pytest.mark.asyncio
 async def test_clear(storage: InMemoryStorage, user_data_factory) -> None:
     """Корректная работа метода clear."""
-    await storage.save_client(user_data_factory())
-    initial_count = await storage.count()
+    await storage.save_or_update_client(user_data_factory())
+    initial_count_clients = await storage.count_clients()
     await storage.clear()
-    assert initial_count == 1
-    assert await storage.count() == 0
+
+    assert initial_count_clients == 1
+    assert await storage.count_clients() == 0
 
 
 @pytest.mark.asyncio
@@ -131,9 +150,11 @@ async def test_get_all_clients(
     """Корректная работа метода get_all_clients."""
     first_user_data = user_data_factory(phone="70000000000")
     second_user_data = user_data_factory(phone="70000000002")
-    await storage.save_client(first_user_data)
-    await storage.save_client(second_user_data)
+
+    await storage.save_or_update_client(first_user_data)
+    await storage.save_or_update_client(second_user_data)
     clients = await storage.get_all_clients()
+
     assert len(clients) == 2
     assert "70000000000" in clients
     assert "70000000002" in clients
@@ -144,10 +165,11 @@ async def test_get_all_clients_returns_copy(
     storage: InMemoryStorage, user_data_factory
 ) -> None:
     """get_all_clients возвращает копию словаря."""
-    await storage.save_client(user_data_factory())
+    await storage.save_or_update_client(user_data_factory())
     dict_copy = await storage.get_all_clients()
     dict_copy.clear()
-    assert await storage.count() == 1
+
+    assert await storage.count_clients() == 1
 
 
 def test_build_history_record(credit_product_factory) -> None:
@@ -157,7 +179,9 @@ def test_build_history_record(credit_product_factory) -> None:
         max_amount=50_000,
         term_days=30
     )
+
     record = build_history_record(credit_product)
+
     assert isinstance(record, CreditHistory)
     assert record.product_name == LOYALTY_LOAN
     assert record.amount == 50_000

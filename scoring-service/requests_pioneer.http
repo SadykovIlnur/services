@@ -5,7 +5,7 @@
 Просмотр записей в памяти.
 ---------------------------------------------------
 ###
-GET http://127.0.0.1:8000/api/scoring/_debug/clients
+GET http://127.0.0.1:8020/api/scoring/_debug/clients
 Content-Type: application/json
 
 
@@ -14,7 +14,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ### Успешные запросы (ACCEPTED) (10 баллов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -32,7 +32,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (ACCEPTED) (10 баллов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -51,7 +51,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (ACCEPTED) (7 баллов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -70,7 +70,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (ACCEPTED) (6 баллов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -89,7 +89,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (6 баллов) (Недостаточно баллов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -106,7 +106,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (<4 баллов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -125,7 +125,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (нет продуктов)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -141,7 +141,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (<18 лет)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -160,7 +160,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (доход < 10 000)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -179,7 +179,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (безработный)
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -206,7 +206,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ### Нет поля у одного из products
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -225,7 +225,7 @@ Content-Type: application/json
 }
 
 ### Нет поля age у user_data
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -247,7 +247,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ###  1-я цифра не 7
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -266,7 +266,7 @@ Content-Type: application/json
 }
 
 ### 10 цифр
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -285,7 +285,7 @@ Content-Type: application/json
 }
 
 ### 12 цифр
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -304,7 +304,7 @@ Content-Type: application/json
 }
 
 ### Пробел в номере
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -323,7 +323,7 @@ Content-Type: application/json
 }
 
 ### Буквы в номере
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -347,7 +347,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ### < 0 лет
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -366,7 +366,7 @@ Content-Type: application/json
 }
 
 ### > 120 лет
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -389,7 +389,7 @@ Content-Type: application/json
 Провальные запросы (валидация monthly_income:):
 ---------------------------------------------------
 ### < 0
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {
@@ -411,7 +411,7 @@ Content-Type: application/json
 Провальные запросы (валидация employment_type:):
 ---------------------------------------------------
 ###
-POST http://127.0.0.1:8000/api/scoring/pioneer
+POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
 {

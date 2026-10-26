@@ -7,7 +7,7 @@ default:
 
 variables:
   POETRY_VIRTUALENVS_CREATE: "false"
-  SERVICES: "flow-selection-service scoring-service"
+  SERVICES: "flow-selection-service scoring-service data-service"
 
 .run-rules:
   rules:
@@ -26,6 +26,7 @@ variables:
       - SERVICE:
           - flow-selection-service
           - scoring-service
+          - data-service
   before_script:
     - pip install ruff==0.16.8
 
@@ -40,6 +41,7 @@ variables:
       - SERVICE:
           - flow-selection-service
           - scoring-service
+          - data-service
   before_script:
     - pip install poetry
 

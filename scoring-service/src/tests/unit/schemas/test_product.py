@@ -9,6 +9,7 @@ from app.constants import MICRO_LOAN
 def test_credit_product_accepts_valid_data(credit_product_factory) -> None:
     """Схема корректно принимает валидные данные."""
     credit_product = credit_product_factory()
+
     assert credit_product.name == MICRO_LOAN
     assert credit_product.max_amount == 30_000
     assert credit_product.term_days == 30
@@ -18,12 +19,14 @@ def test_credit_product_accepts_valid_data(credit_product_factory) -> None:
 def test_float_to_decimal(credit_product_factory) -> None:
     """Float конвертируется в Decimal."""
     credit_product = credit_product_factory(interest_rate_daily=2.5)
+
     assert isinstance(credit_product.interest_rate_daily, Decimal)
 
 
 def test_string_to_decimal(credit_product_factory) -> None:
     """Str конвертируется в Decimal."""
     credit_product = credit_product_factory(interest_rate_daily="2.5")
+
     assert isinstance(credit_product.interest_rate_daily, Decimal)
 
 

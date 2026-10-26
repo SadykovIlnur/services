@@ -1,0 +1,210 @@
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from pydantic import ValidationError
+
+from app.constants import CLOSED, OPEN, PRIME_CREDIT
+from app.schemas.loan_history import LoanRequestData
+
+
+class TestLoanHistory:
+    """Корректная работа схемы LoanHistory."""
+
+    def test_loan_history_accepts_valid_data(
+            self, loan_history_factory
+    ) -> None:
+        """Схема корректно принимает валидные данные."""
+        record = loan_history_factory()
+
+        assert record.loan_id == "loan_20250101_001"
+        assert record.product_name == PRIME_CREDIT
+        assert record.amount == 150_000
+        assert record.term_days == 90
+        assert record.status == CLOSED
+        assert isinstance(record.issue_date, date)
+        assert isinstance(record.close_date, date)
+
+    @pytest.mark.parametrize(
+        "loan_id",
+        [
+            pytest.param("loan_2025010_001", id="7_digits_in_data"),
+            pytest.param("loan_202501011_001", id="9_digits_in_data"),
+            pytest.param("loan_20250101_01", id="2_digits_in_number"),
+            pytest.param("loan_20250101_0001", id="4_digits_in_number"),
+            pytest.param("20250101_001", id="no_loan"),
+            pytest.param("loan-20250101-001", id="wrong_divide_sign"),
+            pytest.param("loan_123", id="no_data"),
+            pytest.param("qwerty", id="only_letters"),
+            pytest.param("loan_20250101_qwe", id="non_digits"),
+        ],
+    )
+    def test_loan_history_rejects_invalid_loan_ids(
+        self, loan_history_factory, loan_id
+    ) -> None:
+        """Схема корректно обрабатывает невалидные данные (loan_id)."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(loan_id=loan_id)
+
+    def test_loan_history_rejects_invalid_product_name(
+        self, loan_history_factory
+    ) -> None:
+        """Схема корректно обрабатывает невалидные данные (product_name)."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(product_name="qw")
+
+    def test_loan_history_rejects_invalid_amount(
+        self, loan_history_factory
+    ) -> None:
+        """Схема корректно обрабатывает невалидные данные (amount)."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(amount=-1)
+
+    def test_loan_history_rejects_invalid_term_days_data(
+        self, loan_history_factory
+    ) -> None:
+        """Схема корректно обрабатывает невалидные данные (term_days)."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(term_days=-30)
+
+    @pytest.mark.parametrize(
+        "status",
+        [
+            pytest.param("overdue", id="out_of_list"),
+            pytest.param("", id="empty_status"),
+            pytest.param("OPEN", id="uppercase_rejected"),
+        ]
+    )
+    def test_loan_history_rejects_invalid_status_data(
+        self, loan_history_factory, status: str,
+    ) -> None:
+        """Схема корректно обрабатывает невалидные данные (статус)."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(status=status)
+
+    def test_open_forbids_close_date(self, loan_history_factory) -> None:
+        """close_date запрещён при status=open."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(status=OPEN, close_date=date(2025, 10, 1))
+
+    def test_rejected_close_date_before_issue_date(
+        self, loan_history_factory
+    ) -> None:
+        """close_date < issue_date отклоняется."""
+        today = datetime.now(tz=UTC).date()
+
+        with pytest.raises(ValidationError):
+            loan_history_factory(
+                issue_date=today - timedelta(days=10),
+                close_date=today - timedelta(days=30),
+            )
+
+    def test_closed_requires_close_date(self, loan_history_factory) -> None:
+        """close_date обязателен при status=closed."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(status=CLOSED, close_date=None)
+
+    def test_loan_history_accepts_valid_close_date(
+        self, loan_history_factory
+    ) -> None:
+        """
+        Схема корректно принимает валидные данные
+        close_date: none при status=open.
+        """
+        record = loan_history_factory(status=OPEN, close_date=None)
+
+        assert record.status == OPEN
+        assert record.close_date is None
+
+    def test_issue_date_from_string_to_date(
+            self, loan_history_factory
+    ) -> None:
+        """Строка с датой конвертируется в date."""
+        record = loan_history_factory(issue_date="2000-01-01")
+
+        assert isinstance(record.issue_date, date)
+
+    @pytest.mark.parametrize(
+        "loan_id",
+        [
+            "loan_20250101_001",
+            "loan_20250101_999",
+            "loan_00000000_000",
+        ],
+    )
+    def test_loan_history_accept_valid_loan_ids(
+        self, loan_history_factory, loan_id
+    ) -> None:
+        """Схема корректно принимает валидные данные (loan_id)."""
+        assert loan_history_factory(loan_id=loan_id).loan_id == loan_id
+
+    def test_loan_history_accept_valid_amount(
+            self, loan_history_factory
+    ) -> None:
+        assert loan_history_factory(amount=0).amount == 0
+
+    def test_loan_history_rejects_extra_field(
+            self, loan_history_factory
+    ) -> None:
+        """Схема корректно обрабатывает(запрещает) дополнительные поля."""
+        with pytest.raises(ValidationError):
+            loan_history_factory(extra_field="extra_field")
+
+
+class TestLoanRequestData:
+    """Корректная работа схемы LoanRequestData."""
+
+    def test_scheme_accepts_valid_data(self, loan_history_factory) -> None:
+        """Схема корректно принимает валидные данные."""
+        loan_history = loan_history_factory()
+        record = LoanRequestData(**loan_history.model_dump())
+
+        assert record.loan_id == "loan_20250101_001"
+        assert record.product_name == PRIME_CREDIT
+        assert record.amount == 150_000
+        assert record.term_days == 90
+        assert record.status == CLOSED
+        assert isinstance(record.issue_date, date)
+        assert isinstance(record.close_date, date)
+
+    def test_scheme_accepts_none_data(self) -> None:
+        """Все поля, кроме loan_id, могут принимать None."""
+        data = LoanRequestData(loan_id="loan_20250101_001")
+
+        assert data.product_name is None
+        assert data.amount is None
+        assert data.issue_date is None
+        assert data.term_days is None
+        assert data.status is None
+        assert data.close_date is None
+
+    @pytest.mark.parametrize(
+        "loan_id",
+        [
+            pytest.param("loan_2025010_001", id="7_digits_in_data"),
+            pytest.param("loan_202501011_001", id="9_digits_in_data"),
+            pytest.param("loan_20250101_01", id="2_digits_in_number"),
+            pytest.param("loan_20250101_0001", id="4_digits_in_number"),
+            pytest.param("20250101_001", id="no_loan"),
+            pytest.param("loan-20250101-001", id="wrong_divide_sign"),
+            pytest.param("loan_123", id="no_data"),
+            pytest.param("qwerty", id="only_letters"),
+            pytest.param("loan_20250101_qwe", id="non_digits"),
+        ],
+    )
+    def test_scheme_rejects_invalid_loan_ids(self, loan_id) -> None:
+        """Схема корректно обрабатывает невалидные данные (loan_id)."""
+        with pytest.raises(ValidationError):
+            LoanRequestData(loan_id=loan_id)
+
+    def test_loan_id_required(self) -> None:
+        """Поле loan_id - обязательно."""
+        with pytest.raises(ValidationError):
+            LoanRequestData()   # type: ignore[call-arg]
+
+    def test_scheme_rejects_extra_field(self, loan_history_factory) -> None:
+        """Схема корректно обрабатывает(запрещает) дополнительные поля."""
+        with pytest.raises(ValidationError):
+            LoanRequestData(
+                loan_id="loan_20250101_001",
+                extra_field="extra_field"   # type: ignore[call-arg]
+            )

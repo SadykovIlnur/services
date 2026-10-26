@@ -17,6 +17,7 @@ def test_post_products_pioneer(client: TestClient) -> None:
         json={"phone": "79123456789"},
     )
     data = response.json()
+
     assert response.status_code == status.HTTP_200_OK
     assert data["flow_type"] == PIONEER
     assert len(data["available_products"]) == len(PIONEER_CREDIT_PRODUCTS)
@@ -30,9 +31,11 @@ def test_post_products_pioneer(client: TestClient) -> None:
 def test_post_products_repeater(client: TestClient) -> None:
     """Получение списка кредитных продуктов repeater-клиентом."""
     json_data = {"phone": "79123456789"}
+
     client.post("/api/products", json=json_data)
     response = client.post("/api/products", json=json_data)
     data = response.json()
+
     assert response.status_code == status.HTTP_200_OK
     assert data["flow_type"] == REPEATER
     assert len(data["available_products"]) == len(REPEATER_CREDIT_PRODUCTS)
@@ -61,4 +64,5 @@ def test_post_products_validation_error(
 ) -> None:
     """Провальные запросы с неправильным номером телефона."""
     response = client.post("/api/products", json=phone)
+
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

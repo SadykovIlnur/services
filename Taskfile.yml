@@ -1,0 +1,147 @@
+version: "3"
+
+tasks:
+  default:
+    desc: "Показать список доступных команд"
+    cmds:
+      - task --list-all
+
+  install-data:
+    desc: "Установка зависимостей data-service"
+    dir: "/data-service"
+    cmds:
+      - poetry install
+
+  install-scoring:
+    desc: "Установка зависимостей scoring-service"
+    dir: "/scoring-service"
+    cmds:
+      - poetry install
+
+  install-flow:
+    desc: "Установка зависимостей flow-selection-service"
+    dir: "/flow-selection-service"
+    cmds:
+      - poetry install
+
+  run-data:
+    desc: "Применить миграции + запуск data-service (порт 8010)"
+    dir: "/data-service"
+    cmds:
+      # - poetry run alembic upgrade head
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8010
+
+  run-scoring:
+    desc: "Запуск scoring-service (порт 8020)"
+    dir: "/scoring-service"
+    cmds:
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8020
+
+  run-flow:
+    desc: "Запуск flow-selection-service (порт 8000)"
+    dir: "/flow-selection-service"
+    cmds:
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8000
+
+  test-data:
+    desc: "Запуск pytest в data-service"
+    dir: "/data-service"
+    cmds:
+      - poetry run pytest
+
+  test-scoring:
+    desc: "Запуск pytest в scoring-service"
+    dir: "/scoring-service"
+    cmds:
+      - poetry run pytest
+
+  test-flow:
+    desc: "Запуск pytest в flow-selection-service"
+    dir: "/flow-selection-service"
+    cmds:
+      - poetry run pytest
+
+  mypy-data:
+    desc: "Запуск mypy в data-service"
+    dir: "/data-service"
+    cmds:
+      - poetry run mypy
+
+  mypy-scoring:
+    desc: "Запуск mypy в scoring-service"
+    dir: "/scoring-service"
+    cmds:
+      - poetry run mypy
+
+  mypy-flow:
+    desc: "Запуск mypy в flow-selection-service"
+    dir: "/flow-selection-service"
+    cmds:
+      - poetry run mypy
+
+  lint-data:
+    desc: "Запуск ruff check в data-service"
+    dir: "/data-service"
+    cmds:
+      - poetry run ruff check
+
+  lint-scoring:
+    desc: "Запуск ruff check в scoring-service"
+    dir: "/scoring-service"
+    cmds:
+      - poetry run ruff check
+
+  lint-flow:
+    desc: "Запуск ruff check в flow-selection-service"
+    dir: "/flow-selection-service"
+    cmds:
+      - poetry run ruff check
+
+  format-data:
+    desc: "Проверить форматирование в data-service"
+    dir: "/data-service"
+    cmds:
+      - poetry run ruff format --check
+
+  format-scoring:
+    desc: "Проверить форматирование в scoring-service"
+    dir: "/scoring-service"
+    cmds:
+      - poetry run ruff format --check
+
+  format-flow:
+    desc: "Проверить форматирование в flow-selection-service"
+    dir: "/flow-selection-service"
+    cmds:
+      - poetry run ruff format --check
+  
+  check-data:
+    desc: "Полная проверка data-service"
+    cmds:
+      - task: mypy-data
+      - task: lint-data
+      - task: format-data
+      - task: test-data
+
+  check-scoring:
+    desc: "Полная проверка scoring-service"
+    cmds:
+      - task: mypy-scoring
+      - task: lint-scoring
+      - task: format-scoring
+      - task: test-scoring
+
+  check-flow:
+    desc: "Полная проверка flow-selection-service"
+    cmds:
+      - task: mypy-flow
+      - task: lint-flow
+      - task: format-flow
+      - task: test-flow
+
+  check-all:
+    desc: "mypy + ruff check + ruff format --check + pytest во всех сервисах"
+    cmds:
+      - task: check-data
+      - task: check-scoring
+      - task: check-flow

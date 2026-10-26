@@ -1,21 +1,34 @@
 ## Запуск проекта
 
-1. Клонировать репозиторий 
+1. Клонировать репозиторий:
 ```bash
-git clone git@shift.gitlab.yandexcloud.net:shift-python/y2026/homeworks/sadykov-ii/services.git
+git clone git@gitlab.shiftproject.tech:2222/shift-python-dev/2026-1/homeworks/sadykov-ii/services.git
 ``` 
  
-2. Перейти в директорию app/:
+2. Установить зависимости:
 ```bash 
-cd services/flow-selection-service/src/app/
-``` 
- 
-3. Установить зависимости
-```bash 
-poetry install
+task install-flow
 ``` 
 
-4. Запустить проект: 
+3. Запустить проект: 
 ```bash 
-poetry run uvicorn service:app --reload
+task run-flow
+```
+
+- Для выполнения консольных команд требуется установленный раннер Task.
+- Запуск pytest в flow-selection-service:
+```bash 
+task test-flow
+``` 
+- Запуск mypy в flow-selection-service:
+```bash 
+task mypy-flow
+``` 
+- Запуск ruff check в flow-selection-service:
+```bash 
+task lint-flow
+```
+- Проверить форматирование в flow-selection-service:
+ ```bash 
+task format-flow
 ```

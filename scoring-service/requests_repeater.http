@@ -5,7 +5,7 @@
 Просмотр записей в памяти.
 ---------------------------------------------------
 ###
-GET http://127.0.0.1:8000/api/scoring/_debug/clients
+GET http://127.0.0.1:8020/api/scoring/_debug/clients
 Content-Type: application/json
 
 
@@ -14,7 +14,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ### Успешные запросы (ACCEPTED) (17 баллов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -26,8 +26,8 @@ Content-Type: application/json
   ]
 }
 
-### Успешные запросы (ACCEPTED) (9 баллов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+### Успешные запросы (ACCEPTED) (8 баллов)
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -40,7 +40,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (ACCEPTED) (7 баллов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -53,7 +53,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (ACCEPTED) (17 баллов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -64,7 +64,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (ACCEPTED) (11 баллов) (пустая история)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -76,8 +76,21 @@ Content-Type: application/json
   ]
 }
 
+### Успешные запросы (ACCEPTED) (второй открытый кредит)
+POST http://127.0.0.1:8020/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111131",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
 ### Успешные запросы (REJECTED) (7 баллов) (Недостаточно баллов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -88,7 +101,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (<6 баллов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -101,7 +114,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (нет продуктов)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -110,7 +123,7 @@ Content-Type: application/json
 }
 
 ### Успешные запросы (REJECTED) (<18 лет)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -122,8 +135,8 @@ Content-Type: application/json
   ]
 }
 
-### Успешные запросы (REJECTED) (открытый кредит)
-POST http://127.0.0.1:8000/api/scoring/repeater
+### Успешные запросы (REJECTED) (открытый кредит, 180 дней)
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -135,8 +148,8 @@ Content-Type: application/json
   ]
 }
 
-### Успешные запросы (REJECTED) (просрочка в истории)
-POST http://127.0.0.1:8000/api/scoring/repeater
+### Успешные запросы (REJECTED) (просрочка в истории) (в закрытом)
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -148,8 +161,21 @@ Content-Type: application/json
   ]
 }
 
+### Успешные запросы (REJECTED) (просрочка в истории) (в открытом)
+POST http://127.0.0.1:8020/api/scoring/repeater
+Content-Type: application/json
+
+{
+  "phone": "79111111121",
+  "products": [
+    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
+    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
+    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
+  ]
+}
+
 ### Успешные запросы (REJECTED) (Передан неправильный список кредитных продуктов.)
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -167,7 +193,7 @@ Content-Type: application/json
 Провальные запросы:
 ---------------------------------------------------
 ### Ошибка 404
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -181,7 +207,7 @@ Content-Type: application/json
 
 
 ### Нет поля у одного из products
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -194,7 +220,7 @@ Content-Type: application/json
 }
 
 ### Нет поля phone
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -206,7 +232,7 @@ Content-Type: application/json
 }
 
 ### Extra field
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -224,7 +250,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ###  1-я цифра не 7
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -237,7 +263,7 @@ Content-Type: application/json
 }
 
 ### 10 цифр
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -250,7 +276,7 @@ Content-Type: application/json
 }
 
 ### 12 цифр
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -263,7 +289,7 @@ Content-Type: application/json
 }
 
 ### Пробел в номере
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -276,7 +302,7 @@ Content-Type: application/json
 }
 
 ### Буквы в номере
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -294,7 +320,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 ### max_amount < 0
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
@@ -307,7 +333,7 @@ Content-Type: application/json
 }
 
 ### term_days < 0
-POST http://127.0.0.1:8000/api/scoring/repeater
+POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
