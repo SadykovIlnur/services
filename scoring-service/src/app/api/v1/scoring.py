@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.constants import ACCEPTED
 from app.schemas.scoring import (
-    PionerScoringRequest,
+    PioneerScoringRequest,
     RepeaterScoringRequest,
     ScoringResponse,
 )
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/scoring", tags=["Scoring"])
 
 
 @router.post("/pioneer", response_model=ScoringResponse)
-async def post_pioneer(request: PionerScoringRequest) -> ScoringResponse:
+async def post_pioneer(request: PioneerScoringRequest) -> ScoringResponse:
     """
     Возвращает решение по скорингу на основе данных пользователя и
     списка продуктов и один продукт при одобрении.
@@ -28,7 +28,7 @@ async def post_pioneer(request: PionerScoringRequest) -> ScoringResponse:
     """
     response = await pioneer_scoring(request.user_data, request.products)
     if response.decision == ACCEPTED and response.product is not None:
-        await in_memory_storage.save_client(request.user_data)
+        await in_memory_storage.save_or_update_client(request.user_data)
         await in_memory_storage.add_history(
             request.user_data.phone,
             build_history_record(response.product),

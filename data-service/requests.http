@@ -1,0 +1,597 @@
+
+###
+Просмотр записей в памяти.
+---------------------------------------------------
+###
+GET http://127.0.0.1:8010/user-data/_debug/profiles
+Content-Type: application/json
+
+
+###
+Успешные запросы:
+---------------------------------------------------
+
+
+### GET-запросы
+
+###
+GET http://127.0.0.1:8010/user-data?phone=79111111111
+Content-Type: application/json
+
+###
+GET http://127.0.0.1:8010/user-data?phone=79111111112
+Content-Type: application/json
+
+###
+GET http://127.0.0.1:8010/user-data?phone=79111111113
+Content-Type: application/json
+
+###
+GET http://127.0.0.1:8010/user-data?phone=79111111114
+Content-Type: application/json
+
+
+
+### PUT-запросы
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456789",
+  "profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Обновление профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "profile": {
+    "age": 40,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Обновление статуса существующего займа (Сценарий 3)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111114",
+  "loan_entry": {
+    "loan_id": "loan_20250102_001",
+    "status": "closed",
+    "close_date": "2026-08-08"
+  }
+}
+
+### Создание профиля и добавление записи истории (Сценарий 4)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456719",
+  "profile": {
+    "age": 31,
+    "monthly_income": 55000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "loan_entry": {
+    "loan_id": "loan_20250915_001",
+    "product_name": "PrimeCredit",
+    "amount": 150000,
+    "issue_date": "2025-09-15",
+    "term_days": 180,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Обновление профиля и добавление записи истории (Сценарий 4)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111113",
+  "profile": {
+    "age": 40,
+    "monthly_income": 80100,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "loan_entry": {
+    "loan_id": "loan_20250101_002",
+    "product_name": "PrimeCredit",
+    "amount": 150000,
+    "issue_date": "2025-09-15",
+    "term_days": 180,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Обновление профиля и обновление записи истории (Сценарий 4)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111112",
+  "profile": {
+    "age": 40,
+    "monthly_income": 80100,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "loan_entry": {
+    "loan_id": "loan_20250101_001",
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Обновление статуса существующего займа (Сценарий 3) (только close_date)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan_20250101_001",
+    "status": "closed",
+    "close_date": "2025-01-01"
+  }
+}
+
+### Обновление статуса существующего займа (Сценарий 3) (Перевод кредитной записи обратно в open со сбросом close_date.)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan_20250101_002",
+    "status": "open",
+    "close_date": null
+  }
+}
+
+
+### Ошибка 404
+
+###
+GET http://127.0.0.1:8010/user-data?phone=79111111121
+Content-Type: application/json
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111121",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Обновление статуса существующего займа (Сценарий 3)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111121",
+  "loan_entry": {
+    "loan_id": "loan_20250102_001",
+    "status": "closed",
+    "close_date": "2026-08-08"
+  }
+}
+
+
+
+### Ошибка 422
+
+###
+Провальные запросы (валидация phone:):
+---------------------------------------------------
+
+###  1-я цифра не 7
+GET http://127.0.0.1:8010/user-data?phone=89111111121
+Content-Type: application/json
+
+### 10 цифр
+GET http://127.0.0.1:8010/user-data?phone=7951111111
+Content-Type: application/json
+
+### 12 цифр
+GET http://127.0.0.1:8010/user-data?phone=795111111111
+Content-Type: application/json
+
+### Пробел в номере
+GET http://127.0.0.1:8010/user-data?phone=7 9511111111
+Content-Type: application/json
+
+### Буквы в номере
+GET http://127.0.0.1:8010/user-data?phone=7951qwe1111
+Content-Type: application/json
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "7qwe3456789",
+  "profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+
+###
+Провальные запросы (возраст):
+---------------------------------------------------
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456739",
+  "profile": {
+    "age": -5,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456739",
+  "profile": {
+    "age": 121,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+###
+Провальные запросы (валидация profile:):
+---------------------------------------------------
+
+### Создание профиля (Сценарий 1) (monthly_income)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456739",
+  "profile": {
+    "age": 119,
+    "monthly_income": -50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Создание профиля (Сценарий 1) (employment_type)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456739",
+  "profile": {
+    "age": 119,
+    "monthly_income": 50000,
+    "employment_type": "employer",
+    "has_property": true
+  }
+}
+
+
+###
+Провальные запросы (валидация loan_entry:):
+---------------------------------------------------
+
+### Добавление новой записи в историю (Сценарий 2) (amount)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111115",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "amount": -100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2) (term_days)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111115",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": -120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2) (issue_date)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111115",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-20-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2) (product_name)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111115",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AP",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+
+###
+Провальные запросы (валидация loan_id:):
+---------------------------------------------------
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan-20250101-001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan_20250101_qwe",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan_2025010_001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "loan_entry": {
+    "loan_id": "loan_20250101_0001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+
+
+###
+Провальные запросы (нет поля/доп поля):
+---------------------------------------------------
+
+###
+GET http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456749",
+  "profile": {
+    "age": 30,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456749"
+}
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456749",
+  "profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true,
+    "extra_field": "extra_field"
+  }
+}
+
+### Создание профиля (Сценарий 1)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79123456749",
+  "profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "extra_field": "extra_field"
+}
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111116",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "amount": 100000,
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null,
+    "extra_field": "extra_field"
+  }
+}
+
+### Добавление новой записи в историю (Сценарий 2)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111116",
+  "loan_entry": {
+    "loan_id": "loan_20250620_001",
+    "product_name": "AdvantagePlus",
+    "issue_date": "2025-06-20",
+    "term_days": 120,
+    "status": "open",
+    "close_date": null
+  }
+}
+
+###
+close_date запрещён при status=open
+---------------------------------------------------
+
+### Обновление статуса существующего займа (Сценарий 3)
+PUT http://127.0.0.1:8010/user-data
+Content-Type: application/json
+
+{
+  "phone": "79111111115",
+  "loan_entry": {
+    "loan_id": "loan_20250102_001",
+    "close_date": "2026-04-22"
+  }
+}

@@ -49,8 +49,8 @@ SCHEMAS_MAX_AGE = 120
 # Минимально-допустимое значение monthly_income (доход) в schemas
 SCHEMAS_MIN_MONTHLY_INCOME = 0
 
-# Минимально-допустимое кол-во дней просрочки
-OVERDUE_PAYMENT_DAYS = 180
+# Максимально-допустимое кол-во дней открытого кредита (правило 180 дней)
+MAX_OPEN_CREDIT_DAYS = 180
 
 # Названия кредитных продуктов
 MICRO_LOAN = "MicroLoan"

@@ -77,8 +77,8 @@ def calculate_last_credit_amount_score(
     )
 
 
-def calculate_pioner_score(user_data: UserData) -> int:
-    """Начисление итоговых баллов (pioner)."""
+def calculate_pioneer_score(user_data: UserData) -> int:
+    """Начисление итоговых баллов (pioneer)."""
     return (
         calculate_age_score(user_data.age)
         + calculate_monthly_income_score(user_data.monthly_income)

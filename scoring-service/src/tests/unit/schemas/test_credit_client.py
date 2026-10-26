@@ -14,6 +14,7 @@ from app.constants import (
 def test_user_data_accepts_valid_data(user_data_factory) -> None:
     """Схема корректно принимает валидные данные."""
     user_data = user_data_factory()
+
     assert user_data.phone == "79123456789"
     assert user_data.age == 28
     assert user_data.monthly_income == 45_000
@@ -93,12 +94,14 @@ def test_user_data_rejects_invalid_employment_type_data(
 def test_valid_age_boundaries(user_data_factory, age: int) -> None:
     """Проверка пограничных значений (возраст)."""
     user_data = user_data_factory(age=age)
+
     assert user_data.age == age
 
 
 def test_valid_monthly_income_boundaries(user_data_factory) -> None:
     """Проверка пограничных значений (доход)."""
     user_data = user_data_factory(monthly_income=SCHEMAS_MIN_MONTHLY_INCOME)
+
     assert user_data.monthly_income == SCHEMAS_MIN_MONTHLY_INCOME
 
 
@@ -115,6 +118,7 @@ def test_user_data_accepts_valid_employment_types(
 ) -> None:
     """Схема корректно принимает валидные данные employment_type."""
     user_data = user_data_factory(employment_type=employment_type)
+
     assert user_data.employment_type == employment_type
 
 

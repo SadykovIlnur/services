@@ -5,7 +5,7 @@ from app.schemas.credit_client import UserData
 from app.schemas.product import CreditProduct
 
 
-class PionerScoringRequest(BaseModel):
+class PioneerScoringRequest(BaseModel):
     user_data: UserData
     products: list[CreditProduct]
 
