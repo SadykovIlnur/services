@@ -5,15 +5,13 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.constants import (
-    CLOSED,
     FREELANCE,
     FULL_TIME,
     OPEN,
-    PRIME_CREDIT,
     SCHEMAS_MAX_AGE,
     SCHEMAS_MIN_AGE,
 )
-from tests.constants import PHONE
+from tests.constants import PHONE, VALID_LOAN_ID
 from tests.integration.helpers import (
     make_loan_entry,
     make_loan_obj,
@@ -54,7 +52,7 @@ class TestPutUserDataCreate:
         """Создание профиля и кредитной истории."""
         phone = "79999999999"
         profile = make_profile()
-        loan_entry = make_loan_entry(loan_id="loan_20250101_001")
+        loan_entry = make_loan_entry(loan_id="loan_79999999999_20250101120000")
 
         response = client.put(
             "/user-data",
@@ -69,7 +67,7 @@ class TestPutUserDataCreate:
         assert len(response_data["history"]) == 1
         assert (
             response_data["history"][0]["loan_id"]
-            == "loan_20250101_001"
+            == "loan_79999999999_20250101120000"
         )
 
     @pytest.mark.parametrize(
@@ -109,8 +107,8 @@ class TestPutUserDataUpdate:
                 PHONE,
                 make_profile_obj(age=30, monthly_income=80_000),
                 [
-                    make_loan_obj(loan_id="loan_20250101_001"),
-                    make_loan_obj(loan_id="loan_20250101_002"),
+                    make_loan_obj(loan_id="loan_79111111116_20250101120000"),
+                    make_loan_obj(loan_id="loan_79111111116_20250101120000"),
                 ],
             )
         ])
@@ -140,7 +138,7 @@ class TestPutUserDataUpdate:
         phone = "79111111116"
         seed_storage([(phone, make_profile_obj(), [])])
         loan_entry = make_loan_entry(
-            loan_id="loan_20250101_001",
+            loan_id="loan_79111111116_20250101120000",
             amount=50_000,
             term_days=60,
             close_date="2025-03-01",
@@ -157,7 +155,10 @@ class TestPutUserDataUpdate:
 
         assert response.status_code == status.HTTP_200_OK
         assert len(response_data["history"]) == 1
-        assert (response_data["history"][0]["loan_id"] == "loan_20250101_001")
+        assert (
+            response_data["history"][0]["loan_id"]
+            == "loan_79111111116_20250101120000"
+        )
 
     def test_update_profile_and_add_loan_at_once(
         self, client: TestClient, seed_storage
@@ -166,7 +167,7 @@ class TestPutUserDataUpdate:
         phone = "79111111116"
         seed_storage([(phone, make_profile_obj(age=30), [])])
         new_profile = make_profile(age=45, monthly_income=120_000)
-        loan_entry = make_loan_entry(loan_id="loan_20250101_001")
+        loan_entry = make_loan_entry(loan_id="loan_79111111116_20250101120000")
 
         response = client.put(
             "/user-data",
@@ -186,7 +187,7 @@ class TestPutUserDataUpdate:
         assert len(response_data["history"]) == 1
         assert (
             response_data["history"][0]["loan_id"]
-            == "loan_20250101_001"
+            == "loan_79111111116_20250101120000"
         )
 
     def test_update_close_date_only(
@@ -200,7 +201,7 @@ class TestPutUserDataUpdate:
             (
                 phone,
                 make_profile_obj(),
-                [make_loan_obj(loan_id="loan_20250101_001")],
+                [make_loan_obj(loan_id="loan_79111111112_20230115120000")],
             )
         ])
 
@@ -209,7 +210,7 @@ class TestPutUserDataUpdate:
             json=make_user_data(
                 phone=phone,
                 loan_entry=make_loan_entry(
-                    loan_id="loan_20250101_001",
+                    loan_id="loan_79111111112_20230115120000",
                     partial=True,
                     close_date="2026-09-09",
                 ),
@@ -235,7 +236,7 @@ class TestPutUserDataUpdate:
             (
                 phone,
                 make_profile_obj(),
-                [make_loan_obj(loan_id="loan_20250101_001")],
+                [make_loan_obj(loan_id="loan_79111111112_20230115120000")],
             )
         ])
 
@@ -244,7 +245,7 @@ class TestPutUserDataUpdate:
             json=make_user_data(
                 phone=phone,
                 loan_entry=make_loan_entry(
-                    loan_id="loan_20250101_001",
+                    loan_id="loan_79111111112_20230115120000",
                     partial=True,
                     status=OPEN,
                     close_date=None,
@@ -259,7 +260,7 @@ class TestPutUserDataUpdate:
 
         assert response.status_code == status.HTTP_200_OK
         assert len(response_data["history"]) == 1
-        assert loan_record["loan_id"] == "loan_20250101_001"
+        assert loan_record["loan_id"] == "loan_79111111112_20230115120000"
         assert loan_record["status"] == OPEN
         assert loan_record["close_date"] is None
 
@@ -329,15 +330,21 @@ class TestPutUserDataErrors:
     @pytest.mark.parametrize(
         "loan_id",
         [
-            pytest.param("loan_2025010_001", id="7_digits_in_data"),
-            pytest.param("loan_202501011_001", id="9_digits_in_data"),
-            pytest.param("loan_20250101_01", id="2_digits_in_number"),
-            pytest.param("loan_20250101_0001", id="4_digits_in_number"),
-            pytest.param("20250101_001", id="no_loan"),
-            pytest.param("loan-20250101-001", id="wrong_divide_sign"),
-            pytest.param("loan_123", id="no_data"),
-            pytest.param("qwerty", id="only_letters"),
-            pytest.param("loan_20250101_qwe", id="non_digits"),
+            pytest.param("", id="empty_loan_id"),
+            pytest.param(
+                "loan_79123456789_2024011512000", id="short_timestamp"
+            ),
+            pytest.param(
+                "loan_79123456789_202401151200001", id="long_timestamp"
+            ),
+            pytest.param("loan_7912345678_20240115120000", id="short_phone"),
+            pytest.param(
+                "loan_99123456789_20240115120000", id="phone_not_start_with_7"
+            ),
+            pytest.param("79123456789_20240115120000", id="no_loan_prefix"),
+            pytest.param(
+                "loan-79123456789-20240115120000", id="wrong_devider"
+            ),
         ],
     )
     def test_invalid_loan_id(self, client: TestClient, loan_id) -> None:
@@ -398,7 +405,7 @@ class TestPutUserDataErrors:
     ) -> None:
         """Обновление запрещенных полей кредитной записи."""
         phone = "79111111112"
-        loan_id = "loan_20250101_001"
+        loan_id = "loan_79111111112_20230115120000"
         seed_storage([
             (
                 phone,

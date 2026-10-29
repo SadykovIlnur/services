@@ -69,7 +69,7 @@ Content-Type: application/json
 {
   "phone": "79111111111",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111111_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": 100000,
     "issue_date": "2025-06-20",
@@ -86,7 +86,7 @@ Content-Type: application/json
 {
   "phone": "79111111114",
   "loan_entry": {
-    "loan_id": "loan_20250102_001",
+    "loan_id": "loan_79111111114_20240116120000",
     "status": "closed",
     "close_date": "2026-08-08"
   }
@@ -105,7 +105,7 @@ Content-Type: application/json
     "has_property": true
   },
   "loan_entry": {
-    "loan_id": "loan_20250915_001",
+    "loan_id": "loan_79123456719_20250915120000",
     "product_name": "PrimeCredit",
     "amount": 150000,
     "issue_date": "2025-09-15",
@@ -123,12 +123,12 @@ Content-Type: application/json
   "phone": "79111111113",
   "profile": {
     "age": 40,
-    "monthly_income": 80100,
+    "monthly_income": 80000,
     "employment_type": "full_time",
     "has_property": true
   },
   "loan_entry": {
-    "loan_id": "loan_20250101_002",
+    "loan_id": "loan_79111111113_20250915120000",
     "product_name": "PrimeCredit",
     "amount": 150000,
     "issue_date": "2025-09-15",
@@ -146,12 +146,12 @@ Content-Type: application/json
   "phone": "79111111112",
   "profile": {
     "age": 40,
-    "monthly_income": 80100,
+    "monthly_income": 80000,
     "employment_type": "full_time",
     "has_property": true
   },
   "loan_entry": {
-    "loan_id": "loan_20250101_001",
+    "loan_id": "loan_79111111112_20230115120000",
     "status": "open",
     "close_date": null
   }
@@ -164,7 +164,7 @@ Content-Type: application/json
 {
   "phone": "79111111111",
   "loan_entry": {
-    "loan_id": "loan_20250101_001",
+    "loan_id": "loan_79111111111_20230115120000",
     "status": "closed",
     "close_date": "2025-01-01"
   }
@@ -177,7 +177,7 @@ Content-Type: application/json
 {
   "phone": "79111111111",
   "loan_entry": {
-    "loan_id": "loan_20250101_002",
+    "loan_id": "loan_79111111111_20240115120000",
     "status": "open",
     "close_date": null
   }
@@ -197,7 +197,7 @@ Content-Type: application/json
 {
   "phone": "79111111121",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111121_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": 100000,
     "issue_date": "2025-06-20",
@@ -214,7 +214,7 @@ Content-Type: application/json
 {
   "phone": "79111111121",
   "loan_entry": {
-    "loan_id": "loan_20250102_001",
+    "loan_id": "loan_79111111121_20250102120000",
     "status": "closed",
     "close_date": "2026-08-08"
   }
@@ -338,7 +338,7 @@ Content-Type: application/json
 {
   "phone": "79111111115",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111115_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": -100000,
     "issue_date": "2025-06-20",
@@ -355,7 +355,7 @@ Content-Type: application/json
 {
   "phone": "79111111115",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111115_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": 100000,
     "issue_date": "2025-06-20",
@@ -372,7 +372,7 @@ Content-Type: application/json
 {
   "phone": "79111111115",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111115_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": 100000,
     "issue_date": "2025-20-20",
@@ -389,7 +389,7 @@ Content-Type: application/json
 {
   "phone": "79111111115",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111115_20250620120000",
     "product_name": "AP",
     "amount": 100000,
     "issue_date": "2025-06-20",
@@ -553,7 +553,7 @@ Content-Type: application/json
 {
   "phone": "79111111116",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111116_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": 100000,
     "issue_date": "2025-06-20",
@@ -571,7 +571,7 @@ Content-Type: application/json
 {
   "phone": "79111111116",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79111111116_20250620120000",
     "product_name": "AdvantagePlus",
     "issue_date": "2025-06-20",
     "term_days": 120,
@@ -591,7 +591,7 @@ Content-Type: application/json
 {
   "phone": "79111111115",
   "loan_entry": {
-    "loan_id": "loan_20250102_001",
+    "loan_id": "loan_79111111115_20240116120000",
     "close_date": "2026-04-22"
   }
 }

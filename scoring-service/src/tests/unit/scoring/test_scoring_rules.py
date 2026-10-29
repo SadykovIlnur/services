@@ -212,7 +212,6 @@ class TestCalculatePioneerScore:
             employment_type=FULL_TIME,
             has_property=True,
         )
-
         assert calculate_pioneer_score(user_data) == 1 + 1 + 3 + 2
 
 

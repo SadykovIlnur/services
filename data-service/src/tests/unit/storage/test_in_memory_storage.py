@@ -1,11 +1,11 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from fastapi import HTTPException, status
 
 from app.constants import CLOSED, OPEN
 from app.schemas.loan_history import LoanRequestData
-from tests.constants import PHONE
+from tests.constants import PHONE, VALID_LOAN_ID
 
 
 pytestmark = pytest.mark.asyncio
@@ -354,7 +354,7 @@ class TestUpdateProfileAndHistory:
         self, storage, profile_factory, loan_history_factory
     ) -> None:
         """Обновление профиля и истории одной транзакцией."""
-        record = loan_history_factory(loan_id="loan_20250102_001")
+        record = loan_history_factory(loan_id=VALID_LOAN_ID)
         loan_record = LoanRequestData(**record.model_dump())
 
         await storage.save_profiles([(PHONE, profile_factory(), [])])
@@ -368,4 +368,4 @@ class TestUpdateProfileAndHistory:
         assert created_new_profile is False
         assert client_profile.profile.age == 40
         assert len(client_profile.history) == 1
-        assert client_profile.history[0].loan_id == "loan_20250102_001"
+        assert client_profile.history[0].loan_id == VALID_LOAN_ID

@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from app.constants import CLOSED, OPEN, PRIME_CREDIT
 from app.schemas.loan_history import LoanRequestData
+from tests.constants import VALID_LOAN_ID
 
 
 class TestLoanHistory:
@@ -16,7 +17,7 @@ class TestLoanHistory:
         """Схема корректно принимает валидные данные."""
         record = loan_history_factory()
 
-        assert record.loan_id == "loan_20250101_001"
+        assert record.loan_id == VALID_LOAN_ID
         assert record.product_name == PRIME_CREDIT
         assert record.amount == 150_000
         assert record.term_days == 90
@@ -27,15 +28,21 @@ class TestLoanHistory:
     @pytest.mark.parametrize(
         "loan_id",
         [
-            pytest.param("loan_2025010_001", id="7_digits_in_data"),
-            pytest.param("loan_202501011_001", id="9_digits_in_data"),
-            pytest.param("loan_20250101_01", id="2_digits_in_number"),
-            pytest.param("loan_20250101_0001", id="4_digits_in_number"),
-            pytest.param("20250101_001", id="no_loan"),
-            pytest.param("loan-20250101-001", id="wrong_divide_sign"),
-            pytest.param("loan_123", id="no_data"),
-            pytest.param("qwerty", id="only_letters"),
-            pytest.param("loan_20250101_qwe", id="non_digits"),
+            pytest.param("", id="empty_loan_id"),
+            pytest.param(
+                "loan_79123456789_2024011512000", id="short_timestamp"
+            ),
+            pytest.param(
+                "loan_79123456789_202401151200001", id="long_timestamp"
+            ),
+            pytest.param("loan_7912345678_20240115120000", id="short_phone"),
+            pytest.param(
+                "loan_99123456789_20240115120000", id="phone_not_start_with_7"
+            ),
+            pytest.param("79123456789_20240115120000", id="no_loan_prefix"),
+            pytest.param(
+                "loan-79123456789-20240115120000", id="wrong_devider"
+            ),
         ],
     )
     def test_loan_history_rejects_invalid_loan_ids(
@@ -126,9 +133,9 @@ class TestLoanHistory:
     @pytest.mark.parametrize(
         "loan_id",
         [
-            "loan_20250101_001",
-            "loan_20250101_999",
-            "loan_00000000_000",
+            VALID_LOAN_ID,
+            "loan_70000000000_00000000000000",
+            "loan_79999999999_99991231235959",
         ],
     )
     def test_loan_history_accept_valid_loan_ids(
@@ -158,7 +165,7 @@ class TestLoanRequestData:
         loan_history = loan_history_factory()
         record = LoanRequestData(**loan_history.model_dump())
 
-        assert record.loan_id == "loan_20250101_001"
+        assert record.loan_id == VALID_LOAN_ID
         assert record.product_name == PRIME_CREDIT
         assert record.amount == 150_000
         assert record.term_days == 90
@@ -168,8 +175,7 @@ class TestLoanRequestData:
 
     def test_scheme_accepts_none_data(self) -> None:
         """Все поля, кроме loan_id, могут принимать None."""
-        data = LoanRequestData(loan_id="loan_20250101_001")
-
+        data = LoanRequestData(loan_id=VALID_LOAN_ID)
         assert data.product_name is None
         assert data.amount is None
         assert data.issue_date is None
@@ -180,15 +186,21 @@ class TestLoanRequestData:
     @pytest.mark.parametrize(
         "loan_id",
         [
-            pytest.param("loan_2025010_001", id="7_digits_in_data"),
-            pytest.param("loan_202501011_001", id="9_digits_in_data"),
-            pytest.param("loan_20250101_01", id="2_digits_in_number"),
-            pytest.param("loan_20250101_0001", id="4_digits_in_number"),
-            pytest.param("20250101_001", id="no_loan"),
-            pytest.param("loan-20250101-001", id="wrong_divide_sign"),
-            pytest.param("loan_123", id="no_data"),
-            pytest.param("qwerty", id="only_letters"),
-            pytest.param("loan_20250101_qwe", id="non_digits"),
+            pytest.param("", id="empty_loan_id"),
+            pytest.param(
+                "loan_79123456789_2024011512000", id="short_timestamp"
+            ),
+            pytest.param(
+                "loan_79123456789_202401151200001", id="long_timestamp"
+            ),
+            pytest.param("loan_7912345678_20240115120000", id="short_phone"),
+            pytest.param(
+                "loan_99123456789_20240115120000", id="phone_not_start_with_7"
+            ),
+            pytest.param("79123456789_20240115120000", id="no_loan_prefix"),
+            pytest.param(
+                "loan-79123456789-20240115120000", id="wrong_devider"
+            ),
         ],
     )
     def test_scheme_rejects_invalid_loan_ids(self, loan_id) -> None:

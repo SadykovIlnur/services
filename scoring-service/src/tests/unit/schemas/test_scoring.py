@@ -7,6 +7,7 @@ from app.schemas.scoring import (
     RepeaterScoringRequest,
     ScoringResponse
 )
+from tests.constants import PHONE
 
 
 class TestPioneerScoringRequest:
@@ -56,17 +57,17 @@ class TestRepeaterScoringRequest:
     ) -> None:
         """Схема корректно принимает валидные данные."""
         request = RepeaterScoringRequest(
-            phone="79123456789",
+            phone=PHONE,
             products=[credit_product_factory()],
         )
 
-        assert request.phone == "79123456789"
+        assert request.phone == PHONE
         assert len(request.products) == 1
 
     def test_repeater_empty_products_allowed(self) -> None:
         """Разрешены запросы с пустым списком products."""
         request = RepeaterScoringRequest(
-            phone="79123456789",
+            phone=PHONE,
             products=[],
         )
 
@@ -83,7 +84,7 @@ class TestRepeaterScoringRequest:
         """Дополнительные поля запрещены."""
         with pytest.raises(ValidationError):
             RepeaterScoringRequest(                 # type: ignore[call-arg]
-                phone="79123456789",
+                phone=PHONE,
                 products=[credit_product_factory()],
                 extra_field="value",
             )

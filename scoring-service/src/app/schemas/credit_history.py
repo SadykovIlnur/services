@@ -3,12 +3,22 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.constants import CLOSED, OPEN, CreditStatus
+from app.constants import (
+    CLOSED,
+    LOAN_ID_PATTERN,
+    OPEN,
+    CreditStatus,
+)
 
 
 class CreditHistory(BaseModel):
     """Кредитная история (единичная запись)."""
 
+    loan_id: str = Field(
+        ...,
+        pattern=LOAN_ID_PATTERN,
+        description="Уникальный id займа типа 'loan_{phone}_{timestamp}'.",
+    )
     product_name: str
     amount: int = Field(..., ge=0, description="Сумма займа в копейках.")
     issue_date: date = Field(..., description="Дата выдачи.")

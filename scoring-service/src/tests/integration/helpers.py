@@ -1,14 +1,13 @@
-import asyncio
 from typing import Any
 
 from app.constants import FULL_TIME
-from app.storage.in_memory_storage import ClientStorage, in_memory_storage
+from tests.constants import PHONE
 
 
 def make_user_data(**overrides: Any) -> dict[str, Any]:
     """Формирует словарь с данными клиента для запросов."""
     data = {
-        "phone": "79123456789",
+        "phone": PHONE,
         "age": 28,
         "monthly_income": 45_000,
         "employment_type": FULL_TIME,
@@ -32,10 +31,3 @@ def make_product(
         "term_days": term_days,
         "interest_rate_daily": interest_rate_daily,
     }
-
-
-def get_client_or_fail(phone: str) -> ClientStorage:
-    """Возвращает клиента из хранилища; падает, если его нет."""
-    client = asyncio.run(in_memory_storage.get_client(phone))
-    assert client is not None, "Такого клиента нет в базе."
-    return client

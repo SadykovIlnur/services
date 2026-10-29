@@ -1,5 +1,13 @@
 # История изменений
 
+## 4. SHIFT-4944
+### Добавлено
+- config, dependencies.py, lifespan, клиент data-service, схемы data_service (для связи сервиса с локальным хранилищем data-service)
+- Тесты для новго кода
+### Изменено
+- Эндпоинты api/scoring/pioneer, api/scoring/repeater (осуществляют запрос в data-service)
+- Тесты
+
 ## 3. SHIFT-4943
 ### Изменено
 - README.md (Правила скоринга для повторного клиента)

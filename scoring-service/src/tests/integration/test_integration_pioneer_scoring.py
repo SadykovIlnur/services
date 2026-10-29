@@ -1,4 +1,3 @@
-import asyncio
 from decimal import Decimal
 
 import pytest
@@ -15,9 +14,9 @@ from app.constants import (
     REJECTED,
     UNEMPLOYED
 )
-from app.storage.in_memory_storage import in_memory_storage
+from tests.constants import PHONE
+from tests.mocks import DataServiceMock
 from tests.integration.helpers import (
-    get_client_or_fail,
     make_product as _product,
     make_user_data as _user_data
 )
@@ -320,40 +319,54 @@ class TestPioneerValidation:
 class TestClientProfileStorage:
     """Сохранение профиля."""
 
-    def test_accepted_saves_profile(self, client: TestClient) -> None:
+    def test_accepted_saves_profile(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
         """При accepted профиль клиента сохраняется."""
-        phone = "79123456789"
+        phone = PHONE
         request_data = {
             "user_data": _user_data(phone=phone),
             "products": [_product(MICRO_LOAN)],
         }
 
         response = client.post("/api/scoring/pioneer", json=request_data)
+        user = data_service_mock.require_user(phone)
 
-        storage = asyncio.run(in_memory_storage.get_all_clients())
+        assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == ACCEPTED
-        assert phone in storage
-        assert storage[phone].user_data.phone == phone
+        assert user["profile"]["age"] == 28
+        assert user["profile"]["monthly_income"] == 45_000
+        assert user["profile"]["employment_type"] == FULL_TIME
+        assert user["profile"]["has_property"] is True
 
-    def test_rejected_does_not_save_profile(self, client: TestClient) -> None:
+    def test_rejected_does_not_save_profile(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
         """При rejected профиль клиента не сохраняется."""
-        phone = "79123456789"
+        phone = PHONE
         request_data = {
             "user_data": _user_data(phone=phone, age=17),
             "products": [_product(MICRO_LOAN)],
         }
 
         response = client.post("/api/scoring/pioneer", json=request_data)
-        storage = asyncio.run(in_memory_storage.get_all_clients())
 
+        assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == REJECTED
-        assert phone not in storage
+        assert data_service_mock.get_user(phone) is None
+        assert data_service_mock.put_calls == []
 
     def test_accepted_overwrites_previous_profile(
-        self, client: TestClient
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
     ) -> None:
-        """Повторный accepted перезаписывает профиль."""
-        phone = "79123456789"
+        """Повторный accepted перезаписывает профиль в data-service."""
+        phone = PHONE
         first_request_data = {
             "user_data": _user_data(phone=phone, age=30),
             "products": [_product(MICRO_LOAN)],
@@ -363,56 +376,122 @@ class TestClientProfileStorage:
             "products": [_product(MICRO_LOAN)],
         }
 
-        first_response = client.post(
+        client.post(
             "/api/scoring/pioneer", json=first_request_data
         )
-        second_response = client.post(
+        client.post(
             "/api/scoring/pioneer", json=second_request_data
         )
-        credit_client = get_client_or_fail(phone)
+        user = data_service_mock.require_user(phone)
 
-        assert first_response.json()["decision"] == ACCEPTED
-        assert second_response.json()["decision"] == ACCEPTED
-        assert credit_client.user_data.age == 40
+        assert user["profile"]["age"] == 40
+        assert len(user["history"]) == 2
 
-    def test_different_profiles_are_saved(self, client: TestClient) -> None:
-        """Профили разных клиентов успешно сохраняются."""
-        phones = ["79123456789", "71123456789"]
+    def test_accepted_sends_loan_entry(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """PUT содержит loan_entry c корректным loan_id и статусом open."""
+        phone = PHONE
+        request_data = {
+            "user_data": _user_data(phone=phone),
+            "products": [_product(MICRO_LOAN, term_days=11, max_amount=33_000)],
+        }
 
-        for phone in phones:
-            request_data = {
-                "user_data": _user_data(phone=phone),
-                "products": [_product(MICRO_LOAN)],
-            }
-            response = client.post("/api/scoring/pioneer", json=request_data)
-            assert response.json()["decision"] == ACCEPTED
-        storage = asyncio.run(in_memory_storage.get_all_clients())
+        client.post("/api/scoring/pioneer", json=request_data)
+        body = data_service_mock.put_calls[0]
+        entry = body["loan_entry"]
 
-        for phone in phones:
-            assert phone in storage
-            assert storage[phone].user_data.phone == phone
+        assert len(data_service_mock.put_calls) == 1
+        assert body["phone"] == phone
+        assert body["profile"]["age"] == 28
+        assert entry["product_name"] == MICRO_LOAN
+        assert entry["amount"] == 33_000
+        assert entry["term_days"] == 11
+        assert entry["status"] == "open"
+        assert entry.get("close_date") is None 
+        assert entry["loan_id"].startswith(f"loan_{phone}_")
 
-    def test_saved_data_matches_request_data(self, client: TestClient) -> None:
-        """В хранилище лежат теже данные клиента, что были в запросе."""
-        phone = "79123456789"
-        user = _user_data(
-            phone=phone,
-            age=28,
-            monthly_income=45_000,
-            employment_type=FULL_TIME,
-            has_property=True,
-        )
+    def test_accepted_returns_502_when_data_service_unavailable(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """Если PUT исчерпал ретраи — 502, данные не сохранены."""
+        phone = PHONE
+        request_data = {
+            "user_data": _user_data(phone=phone),
+            "products": [_product(MICRO_LOAN)],
+        }
+        data_service_mock.fail_put(times=10)
 
         response = client.post(
-            "/api/scoring/pioneer",
-            json={"user_data": user, "products": [_product(MICRO_LOAN)]}
+            "/api/scoring/pioneer", json=request_data
         )
-        credit_client = get_client_or_fail(phone)
-        saved_data = credit_client.user_data
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert data_service_mock.get_user(phone) is None
+
+
+class TestPioneerDataServiceErrors:
+    """Обработка ошибок data-service."""
+
+    def test_returns_502_when_put_fails(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """PUT /user-data после всех ретраев отдаёт 5xx — 502."""
+        phone = PHONE
+        request_data = {
+            "user_data": _user_data(phone=phone),
+            "products": [_product(MICRO_LOAN)],
+        }
+        data_service_mock.fail_put(times=10)
+
+        response = client.post(
+            "/api/scoring/pioneer", json=request_data,
+        )
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert data_service_mock.get_user(phone) is None
+
+    def test_pioneer_does_not_call_get(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """pioneer не делает GET-запросов."""
+        request_data = {
+                "user_data": _user_data(),
+                "products": [_product(MICRO_LOAN)],
+        }
+
+        client.post(
+            "/api/scoring/pioneer", json=request_data,
+        )
+
+        assert data_service_mock.get_calls == []
+
+    def test_retries_on_transient_5xx_then_succeeds(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """Ошибка 500 на PUT, ретрай, успех."""
+        phone = PHONE
+        request_data = {
+            "user_data": _user_data(phone=phone),
+            "products": [_product(MICRO_LOAN)],
+        }
+        data_service_mock.fail_put(times=1)
+
+        response = client.post(
+            "/api/scoring/pioneer", json=request_data,
+        )
 
         assert response.status_code == status.HTTP_200_OK
-        assert saved_data.phone == phone
-        assert saved_data.age == 28
-        assert saved_data.monthly_income == 45_000
-        assert saved_data.employment_type == FULL_TIME
-        assert saved_data.has_property is True
+        assert response.json()["decision"] == "accepted"
+        assert data_service_mock.get_user(phone) is not None
+        assert len(data_service_mock.put_calls) == 2

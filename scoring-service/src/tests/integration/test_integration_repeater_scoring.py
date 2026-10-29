@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -12,10 +12,8 @@ from app.constants import (
     PRIME_CREDIT,
     REJECTED,
 )
-from tests.integration.helpers import (
-    get_client_or_fail,
-    make_product as _product
-)
+from tests.mocks import DataServiceMock
+from tests.integration.helpers import make_product as _product
 
 
 class TestRepeaterAccepted:
@@ -281,61 +279,182 @@ class TestRepeaterValidation:
 class TestRepeaterHistoryStorage:
     """Сохранение записи кредитной истории."""
 
-    def test_accepted_saves_history_record(self, client: TestClient) -> None:
+    def test_accepted_saves_history_record(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
         """При accepted добавляется запись в историю."""
         phone = "79111111111"
         request_data = {
             "phone": phone,
             "products": [_product(LOYALTY_LOAN, term_days=11)],
         }
+        client_before = data_service_mock.require_user(phone)
+        history_len_before = len(client_before["history"])
 
-        client_before = get_client_or_fail(phone)
-        history_len_before = len(client_before.credit_history)
-        response = client.post("/api/scoring/repeater", json=request_data)
-        client_after = get_client_or_fail(phone)
-        new_record = client_after.credit_history[-1]
+        response = client.post(
+            "/api/scoring/repeater", json=request_data
+        )
+        client_after = data_service_mock.require_user(phone)
+        new_record = client_after["history"][-1]
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == ACCEPTED
-        assert len(client_after.credit_history) == history_len_before + 1
-        assert new_record.product_name == LOYALTY_LOAN
-        assert new_record.term_days == 11
-        assert new_record.status == "open"
-        assert new_record.close_date is None
-        assert new_record.issue_date == datetime.now(tz=UTC).date()
+        assert len(client_after["history"]) == history_len_before + 1
+        assert new_record["product_name"] == LOYALTY_LOAN
+        assert new_record["term_days"] == 11
+        assert new_record["status"] == "open"
+        assert new_record.get("close_date") is None
+        assert (
+            new_record["issue_date"] == datetime.now(tz=UTC).date().isoformat()
+        )
 
-    def test_rejected_does_not_save_history(self, client: TestClient) -> None:
+    def test_rejected_does_not_save_history(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
         """При rejected не добавляется запись в историю."""
         phone = "79111111114"
         request_data = {
             "phone": phone,
             "products": [_product(LOYALTY_LOAN)],
         }
+        history_len_before = len(
+            data_service_mock.require_user(phone)["history"]
+        )
 
-        client_before = get_client_or_fail(phone)
-        history_len_before = len(client_before.credit_history)
-        response = client.post("/api/scoring/repeater", json=request_data)
-        client_after = get_client_or_fail(phone)
+        response = client.post(
+            "/api/scoring/repeater", json=request_data,
+        )
+        history_len_after = len(
+            data_service_mock.require_user(phone)["history"]
+        )
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == REJECTED
-        assert len(client_after.credit_history) == history_len_before
+        assert history_len_after == history_len_before
+        assert data_service_mock.put_calls == []
 
-    def test_accepted_not_change_profile(self, client: TestClient) -> None:
+    def test_accepted_not_change_profile(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
         """При accepted профиль не перезаписывается/не стирается."""
         phone = "79111111111"
         request_data = {
             "phone": phone,
             "products": [_product(LOYALTY_LOAN)],
         }
+        profile_before = dict(data_service_mock.require_user(phone)["profile"])
 
-        client_before = get_client_or_fail(phone)
-        age_before = client_before.user_data.age
-        income_before = client_before.user_data.monthly_income
-        response = client.post("/api/scoring/repeater", json=request_data)
-        client_after = get_client_or_fail(phone)
+        client.post("/api/scoring/repeater", json=request_data)
+        profile_after = data_service_mock.require_user(phone)["profile"]
+
+        assert profile_after == profile_before
+        assert "profile" not in data_service_mock.put_calls[-1]
+
+    def test_repeater_makes_get_before_scoring(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """Перед скорингом получает данные из /user-data."""
+        phone = "79111111111"
+        request_data = {
+            "phone": phone,
+            "products": [_product(LOYALTY_LOAN)],
+        }
+
+        client.post("/api/scoring/repeater", json=request_data)
+
+        assert data_service_mock.get_calls == [phone]
+
+
+class TestRepeaterDataServiceErrors:
+    """Обработка ошибок data-service."""
+
+    def test_returns_404_when_data_service_returns_404(
+        self, client: TestClient
+    ) -> None:
+        """scoring-service взовращает 404, если GET-запрос вернул 404."""
+        request_data = {
+            "phone": "70000000000",
+            "products": [_product(LOYALTY_LOAN)],
+        }
+
+        response = client.post(
+            "/api/scoring/repeater", json=request_data,
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_returns_502_when_get_fails(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """GET /user-data после всех ретраев отдаёт 502."""
+        request_data = {
+            "phone": "79111111111",
+            "products": [_product(LOYALTY_LOAN)],
+        }
+        data_service_mock.fail_get(times=10)
+
+        response = client.post(
+            "/api/scoring/repeater", json=request_data,
+        )
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+
+    def test_returns_502_when_put_fails(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """PUT /user-data после всех ретраев отдаёт 502."""
+        request_data = {
+            "phone": "79111111111",
+            "products": [_product(LOYALTY_LOAN)],
+        }
+        data_service_mock.fail_put(times=10)
+
+        response = client.post(
+            "/api/scoring/repeater", json=request_data,
+        )
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+
+    def test_retries_on_transient_5xx_then_succeeds(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """Ошибка 500 на GET, ретрай, успех."""
+        phone = "79111111111"
+        request_data = {"phone": phone, "products": [_product(LOYALTY_LOAN)]}
+        data_service_mock.fail_get(times=1)
+
+        response = client.post(
+            "/api/scoring/repeater", json=request_data,
+        )
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.json()["decision"] == ACCEPTED
-        assert client_after.user_data.age == age_before
-        assert client_after.user_data.monthly_income == income_before
+        assert response.json()["decision"] == "accepted"
+        assert len(data_service_mock.get_calls) == 2
+
+    def test_stops_after_max_attempts(
+        self,
+        client: TestClient,
+        data_service_mock: DataServiceMock,
+    ) -> None:
+        """Подсчет количества попыток."""
+        phone = "79111111111"
+        request_data = {"phone": phone, "products": [_product(LOYALTY_LOAN)]}
+        data_service_mock.fail_get(times=10)
+
+        client.post("/api/scoring/repeater", json=request_data)
+
+        assert len(data_service_mock.get_calls) == 2

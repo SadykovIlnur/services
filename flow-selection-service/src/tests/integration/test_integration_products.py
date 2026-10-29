@@ -8,13 +8,18 @@ from app.constants import (
     REPEATER,
     REPEATER_CREDIT_PRODUCTS,
 )
+from tests.constants import EXISTING_PHONE, TEST_PHONE
+from tests.integration.mocks import DataServiceMock
 
 
-def test_post_products_pioneer(client: TestClient) -> None:
+def test_post_products_pioneer(
+    client: TestClient,
+    data_service_mock: DataServiceMock,
+) -> None:
     """Получение списка кредитных продуктов новым клиентом."""
     response = client.post(
         "/api/products",
-        json={"phone": "79123456789"},
+        json={"phone": TEST_PHONE},
     )
     data = response.json()
 
@@ -26,14 +31,20 @@ def test_post_products_pioneer(client: TestClient) -> None:
         "QuickMoney",
         "ConsumerLoan",
     }
+    assert len(data_service_mock.requests) == 1
+    assert (
+        data_service_mock.requests[0].url.params.get("phone")
+        == TEST_PHONE
+    )
 
 
-def test_post_products_repeater(client: TestClient) -> None:
+def test_post_products_repeater(
+    client: TestClient,
+    data_service_mock: DataServiceMock,
+) -> None:
     """Получение списка кредитных продуктов repeater-клиентом."""
-    json_data = {"phone": "79123456789"}
-
-    client.post("/api/products", json=json_data)
-    response = client.post("/api/products", json=json_data)
+    data_service_mock.existing_phones.add(EXISTING_PHONE)
+    response = client.post("/api/products", json={"phone": EXISTING_PHONE})
     data = response.json()
 
     assert response.status_code == status.HTTP_200_OK
@@ -46,6 +57,7 @@ def test_post_products_repeater(client: TestClient) -> None:
         "AdvantagePlus",
         "PrimeCredit",
     }
+    assert len(data_service_mock.requests) == 1
 
 
 @pytest.mark.parametrize(
@@ -60,9 +72,42 @@ def test_post_products_repeater(client: TestClient) -> None:
     ],
 )
 def test_post_products_validation_error(
-    client: TestClient, phone: dict[str, str],
+    client: TestClient,
+    data_service_mock: DataServiceMock,
+    phone: dict[str, str],
 ) -> None:
     """Провальные запросы с неправильным номером телефона."""
     response = client.post("/api/products", json=phone)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert data_service_mock.requests == []
+
+
+@pytest.mark.parametrize("fail_mode", ["5xx", "timeout"])
+def test_post_products_data_service_unavailable(
+    client: TestClient,
+    data_service_mock: DataServiceMock,
+    fail_mode: str,
+) -> None:
+    """5xx/таймаут от data-service. Ошибка 502."""
+    data_service_mock.fail_mode = fail_mode
+
+    response = client.post(
+        "/api/products", json={"phone": TEST_PHONE}
+    )
+
+    assert response.status_code == status.HTTP_502_BAD_GATEWAY
+    assert len(data_service_mock.requests) == 2
+
+
+def test_post_products_data_service_4xx(
+    client: TestClient,
+    data_service_mock: DataServiceMock,
+) -> None:
+    """Ошибки 4xx; без ретраев; возврат 502."""
+    data_service_mock.fail_mode = "4xx"
+
+    response = client.post("/api/products", json={"phone": TEST_PHONE})
+
+    assert response.status_code == status.HTTP_502_BAD_GATEWAY
+    assert len(data_service_mock.requests) == 1

@@ -9,14 +9,9 @@ from app.constants import (
 )
 
 
-class UserData(BaseModel):
-    """Данные клиента из запроса."""
+class DataServiceProfile(BaseModel):
+    """Профиль клиента из data-service."""
 
-    phone: str = Field(
-        ...,
-        pattern=PHONE_PATTERN,
-        description="11 цифр, начинается с 7.",
-    )
     age: int = Field(
         ...,
         ge=SCHEMAS_MIN_AGE,
@@ -32,3 +27,13 @@ class UserData(BaseModel):
     has_property: bool
 
     model_config = ConfigDict(extra="forbid")
+
+
+class UserData(DataServiceProfile):
+    """Данные клиента из запроса."""
+
+    phone: str = Field(
+        ...,
+        pattern=PHONE_PATTERN,
+        description="11 цифр, начинается с 7.",
+    )

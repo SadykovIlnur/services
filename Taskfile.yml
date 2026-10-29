@@ -25,23 +25,22 @@ tasks:
       - poetry install
 
   run-data:
-    desc: "Применить миграции + запуск data-service (порт 8010)"
+    desc: "Запуск data-service (порт 8010)"
     dir: "/data-service"
     cmds:
-      # - poetry run alembic upgrade head
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8010
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8010 --reload
 
   run-scoring:
     desc: "Запуск scoring-service (порт 8020)"
     dir: "/scoring-service"
     cmds:
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8020
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8020 --reload
 
   run-flow:
-    desc: "Запуск flow-selection-service (порт 8000)"
+    desc: "Запуск flow-selection-service (порт 8030)"
     dir: "/flow-selection-service"
     cmds:
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8000
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8030 --reload
 
   test-data:
     desc: "Запуск pytest в data-service"

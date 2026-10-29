@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -7,6 +7,7 @@ from app.constants import CLOSED, FULL_TIME, PRIME_CREDIT
 from app.schemas.loan_history import LoanHistory
 from app.schemas.profile import Profile
 from app.storage.in_memory_storage import InMemoryStorage
+from tests.constants import VALID_LOAN_ID
 
 
 @pytest.fixture
@@ -32,7 +33,7 @@ def loan_history_factory():
         issue_date = today - timedelta(days=270)
         close_date = issue_date + timedelta(days=90)
         loan_history: dict[str, Any] = {
-            "loan_id": "loan_20250101_001",
+            "loan_id": VALID_LOAN_ID,
             "product_name": PRIME_CREDIT,
             "amount": 150_000,
             "issue_date": issue_date,

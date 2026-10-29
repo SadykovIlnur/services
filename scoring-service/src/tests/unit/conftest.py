@@ -5,9 +5,10 @@ from typing import Any
 import pytest
 
 from app.constants import ADVANTAGE_PLUS, CLOSED, FULL_TIME, MICRO_LOAN
-from app.schemas.credit_client import UserData
+from app.schemas.credit_client import DataServiceProfile, UserData
 from app.schemas.credit_history import CreditHistory
 from app.schemas.product import CreditProduct
+from tests.constants import PHONE
 
 
 @pytest.fixture
@@ -15,7 +16,7 @@ def user_data_factory():
     """Фикстура-фабрика для создания объектов UserData."""
     def create(**overrides: Any):
         user_data: dict[str, Any] = {
-            "phone": "79123456789",
+            "phone": PHONE,
             "age": 28,
             "monthly_income": 45_000,
             "employment_type": FULL_TIME,
@@ -47,8 +48,9 @@ def credit_history_factory():
     def create(**overrides: Any):
         today = datetime.now(tz=UTC).date()
         default_issue_date = today - timedelta(days=100)
-        default_close_date = today - timedelta(days=80)
+        default_close_date = today - timedelta(days=75)
         credit_history: dict[str, Any] = {
+            "loan_id": "loan_79123456789_20240115120000",
             "product_name": ADVANTAGE_PLUS,
             "amount": 100_000,
             "issue_date": default_issue_date,
@@ -58,4 +60,19 @@ def credit_history_factory():
         }
         credit_history.update(overrides)
         return CreditHistory(**credit_history)
+    return create
+
+
+@pytest.fixture
+def data_service_profile_factory():
+    """Фикстура-фабрика для создания объектов DataServiceProfile."""
+    def create(**overrides: Any) -> DataServiceProfile:
+        profile: dict[str, Any] = {
+            "age": 28,
+            "monthly_income": 45_000,
+            "employment_type": FULL_TIME,
+            "has_property": True,
+        }
+        profile.update(overrides)
+        return DataServiceProfile(**profile)
     return create

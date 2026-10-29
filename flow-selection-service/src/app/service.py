@@ -1,10 +1,31 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, FastAPI
 
 from app.api.v1 import products
+from app.clients.data_service import DataServiceClient
+from app.config.config import load_config
 
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(products.router)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """
+    Загружает конфиг, создаёт HTTP-клиент data-service и
+    кладёт их в ``app.state`` для DI через зависимости.
+    """
+    config = load_config()
+    data_service_client = DataServiceClient(config.data_service)
+    app.state.config = config
+    app.state.data_service_client = data_service_client
+    try:
+        yield
+    finally:
+        await data_service_client.close()
 
 
 app = FastAPI(
@@ -12,6 +33,7 @@ app = FastAPI(
     docs_url="/flow-selection/docs",
     redoc_url="/flow-selection/redoc",
     openapi_url="/flow-selection/openapi.json",
+    lifespan=lifespan,
 )
 app.include_router(api_router)
 

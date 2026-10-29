@@ -1,5 +1,14 @@
 # История изменений
 
+## 6. SHIFT-4944
+### Добавлено
+- config/, dependencies.py, lifespan, клиент data-service (для связи сервиса с локальным хранилищем data-service)
+- Тесты для клиента data-service
+### Изменено
+- Эндпоинт /api/products (определение типа клиента через data-service)
+- Паттерн loan_id
+- Тесты
+
 ## 5. SHIFT-4825
 ### Добавлено
 - Файлы conctants: собственная линейка продуктов для repeater-клиента

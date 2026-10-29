@@ -44,7 +44,7 @@ GET .../user-data?phone=79123456789
   },
   "history": [
     {
-      "loan_id": "loan_20250115_001",
+      "loan_id": "loan_79123456789_20250115120000",
       "product_name": "LoyaltyLoan",
       "amount": 50000,
       "issue_date": "2025-01-15",
@@ -53,7 +53,7 @@ GET .../user-data?phone=79123456789
       "close_date": null
     },
     {
-      "loan_id": "loan_20230601_001",
+      "loan_id": "loan_79123456789_20230601120000",
       "product_name": "PrimeCredit",
       "amount": 120000,
       "issue_date": "2023-06-01",
@@ -89,7 +89,7 @@ PUT .../user-data
 {
   "phone": "79123456789",
   "loan_entry": {
-    "loan_id": "loan_20250620_001",
+    "loan_id": "loan_79123456789_20250620120000",
     "product_name": "AdvantagePlus",
     "amount": 100000,
     "issue_date": "2025-06-20",
@@ -110,7 +110,7 @@ PUT .../user-data
 {
   "phone": "79123456789",
   "loan_entry": {
-    "loan_id": "loan_20250115_001",
+    "loan_id": "loan_79123456789_20250620120000",
     "status": "closed",
     "close_date": "2025-04-15"
   }
@@ -133,7 +133,7 @@ PUT .../user-data
     "has_property": true
   },
   "loan_entry": {
-    "loan_id": "loan_20250915_001",
+    "loan_id": "loan_79123456789_20250915120000",
     "product_name": "PrimeCredit",
     "amount": 150000,
     "issue_date": "2025-09-15",
