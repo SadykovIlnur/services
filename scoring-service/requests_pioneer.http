@@ -2,10 +2,10 @@
 
 
 ###
-Просмотр записей в памяти.
+Просмотр записей в памяти data-service.
 ---------------------------------------------------
 ###
-GET http://127.0.0.1:8020/api/scoring/_debug/clients
+GET http://127.0.0.1:8010/user-data/_debug/profiles
 Content-Type: application/json
 
 
@@ -19,7 +19,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79123456789",
+    "phone": "71000000000",
     "age": 28,
     "monthly_income": 45000,
     "employment_type": "full_time",
@@ -37,7 +37,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79223456789",
+    "phone": "72000000000",
     "age": 28,
     "monthly_income": 45000,
     "employment_type": "full_time",
@@ -56,7 +56,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79223456789",
+    "phone": "73000000000",
     "age": 25,
     "monthly_income": 10000,
     "employment_type": "full_time",
@@ -75,7 +75,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79423456789",
+    "phone": "74000000000",
     "age": 25,
     "monthly_income": 30000,
     "employment_type": "freelance",
@@ -94,7 +94,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79523456789",
+    "phone": "75000000000",
     "age": 25,
     "monthly_income": 30000,
     "employment_type": "freelance",
@@ -111,7 +111,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79123456789",
+    "phone": "75000000000",
     "age": 25,
     "monthly_income": 30000,
     "employment_type": "freelance",
@@ -130,7 +130,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79123456789",
+    "phone": "75000000000",
     "age": 28,
     "monthly_income": 45000,
     "employment_type": "full_time",
@@ -146,7 +146,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79123456789",
+    "phone": "75000000000",
     "age": 17,
     "monthly_income": 10000,
     "employment_type": "full_time",
@@ -165,7 +165,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79123456789",
+    "phone": "75000000000",
     "age": 25,
     "monthly_income": 9999,
     "employment_type": "full_time",
@@ -184,7 +184,7 @@ Content-Type: application/json
 
 {
   "user_data": {
-    "phone": "79123456789",
+    "phone": "75000000000",
     "age": 25,
     "monthly_income": 10000,
     "employment_type": "unemployed",

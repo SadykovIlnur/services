@@ -2,7 +2,7 @@ import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.constants import CLOSED, FULL_TIME, OPEN, PRIME_CREDIT
+from app.constants import FULL_TIME, OPEN
 from tests.integration.helpers import make_loan_obj, make_profile_obj
 
 
@@ -21,8 +21,8 @@ def test_get_profile_and_history(
                 has_property=True,
             ),
             [
-                make_loan_obj(loan_id="loan_20250101_001"),
-                make_loan_obj(loan_id="loan_20250101_002"),
+                make_loan_obj(loan_id="loan_79111111111_20230115120000"),
+                make_loan_obj(loan_id="loan_79111111111_20240115120000"),
             ],
         )
     ])
@@ -38,8 +38,8 @@ def test_get_profile_and_history(
     assert response_data["profile"]["employment_type"] == FULL_TIME
     assert len(response_data["history"]) == 2
     assert loan_ids == {
-        "loan_20250101_001",
-        "loan_20250101_002",
+        "loan_79111111111_20230115120000",
+        "loan_79111111111_20240115120000",
     }
 
 
@@ -54,7 +54,7 @@ def test_get_user_with_open_loan(
             make_profile_obj(age=35, monthly_income=60_000),
             [
                 make_loan_obj(
-                    loan_id="loan_20250102_001",
+                    loan_id="loan_79111111114_20240116120000",
                     status=OPEN,
                     close_date=None,
                 )
@@ -96,6 +96,7 @@ def test_get_profile_without_phone(client: TestClient) -> None:
     response = client.get("/user-data")
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
 
 @pytest.mark.parametrize(
     "phone",

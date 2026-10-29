@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.constants import PRIME_CREDIT
 from app.schemas.loan_history import LoanRequestData
 from app.schemas.user_data import UserDataRequest, UserDataResponse
-from tests.constants import PHONE
+from tests.constants import PHONE, VALID_LOAN_ID
 
 
 class TestUserDataRequest:
@@ -15,7 +15,7 @@ class TestUserDataRequest:
         request = UserDataRequest(
             phone=PHONE,
             profile=profile_factory(),
-            loan_entry=LoanRequestData(loan_id="loan_20250101_001"),
+            loan_entry=LoanRequestData(loan_id=VALID_LOAN_ID),
         )
 
         assert request.profile is not None
@@ -34,7 +34,7 @@ class TestUserDataRequest:
         """Разрешены запросы без profile."""
         request = UserDataRequest(
             phone=PHONE,
-            loan_entry=LoanRequestData(loan_id="loan_20250101_001"),
+            loan_entry=LoanRequestData(loan_id=VALID_LOAN_ID),
         )
 
         assert request.profile is None
@@ -113,6 +113,7 @@ class TestUserDataResponse:
         assert response.history == []
 
     def test_schema_forbids_extra_field(self, profile_factory) -> None:
+        """Дополнительные поля запрещены."""
         with pytest.raises(ValidationError):
             UserDataResponse(
                 phone=PHONE,

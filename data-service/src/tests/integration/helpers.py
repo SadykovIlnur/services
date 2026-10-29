@@ -3,6 +3,7 @@ from typing import Any
 from app.constants import CLOSED, FULL_TIME, PRIME_CREDIT
 from app.schemas.loan_history import LoanHistory
 from app.schemas.profile import Profile
+from tests.constants import VALID_LOAN_ID
 
 
 def make_profile(**overrides: Any) -> dict[str, Any]:
@@ -18,7 +19,7 @@ def make_profile(**overrides: Any) -> dict[str, Any]:
 
 
 def make_loan_entry(
-    loan_id: str = "loan_20250101_001",
+    loan_id: str = "loan_79999999999_20250101120000",
     *,
     partial: bool = False,
     **overrides: Any,
@@ -67,7 +68,7 @@ def make_profile_obj(**overrides: Any) -> Profile:
 
 
 def make_loan_obj(
-    loan_id: str = "loan_20250101_001", **overrides: Any
+    loan_id: str = VALID_LOAN_ID, **overrides: Any
 ) -> LoanHistory:
     """Формирует полный объект LoanHistory (для наполнения хранилища)."""
     overrides.pop("partial", None)

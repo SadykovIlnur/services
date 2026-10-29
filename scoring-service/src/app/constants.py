@@ -31,8 +31,27 @@ OPEN: Final[CreditStatus] = "open"
 # Статус кредита (закрыт)
 CLOSED: Final[CreditStatus] = "closed"
 
+# Тип клиента
+type FlowType = Literal["pioneer", "repeater"]
+
+# Тип клиента (нового)
+PIONEER: Final[FlowType] = "pioneer"
+
+# Тип клиента (повторного)
+REPEATER: Final[FlowType] = "repeater"
+
 # Паттерн телефонного номера
 PHONE_PATTERN = r"^7\d{10}$"
+
+# Паттерн уникального идентификатора записи займа
+# Формат: loan_{phone}_{timestamp}
+LOAN_ID_PATTERN = r"^loan_7\d{10}_\d{14}$"
+
+# Формат: {timestamp} из LOAN_ID_PATTERN
+LOAN_ID_TIMESTAMP_FORMAT = "%Y%m%d%H%M%S"
+
+# Минимально-допустимая длина названия кредитного продукта
+MIN_LENGTH_PRODUCT_NAME = 3
 
 # Минимально-допустимое значение age (возраст) для скоринга
 MIN_AGE = 18
@@ -112,3 +131,6 @@ LAST_CREDIT_AMOUNT_SCORES = (
     (50_000, 100_000, 2),
     (0, 49_999, 1),
 )
+
+# Эндпоинт data-service
+USER_DATA_ENDPOINT: Final[str] = "/user-data"

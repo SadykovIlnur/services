@@ -1,27 +1,42 @@
-from collections.abc import AsyncGenerator
+from collections.abc import Iterator
 
 import pytest
-import pytest_asyncio
 from fastapi.testclient import TestClient
 
+from app.clients.data_service import DataServiceClient
+from app.dependencies import get_data_service_client
 from app.service import app
-from app.storage.in_memory_storage import in_memory_storage
-from app.storage.initial_test_datas import init_test_storage
+from tests.mocks import (
+    DataServiceMock,
+    make_client,
+    seed_default_users,
+)
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """Создаёт тестовый клиент."""
-    return TestClient(app)
+def data_service_mock() -> DataServiceMock:
+    """Перед каждым тестом наполняется дефолтными пользователями."""
+    mock = DataServiceMock()
+    seed_default_users(mock)
+    return mock
 
 
-@pytest_asyncio.fixture(autouse=True)
-async def reset_in_memory_storage() -> AsyncGenerator[None, None]:
-    """
-    Очищает хранилище клиентов до и после каждого теста;
-    наполняет тестовыми данными перед каждым тестом.
-    """
-    await in_memory_storage.clear()
-    await init_test_storage(in_memory_storage)
-    yield
-    await in_memory_storage.clear()
+@pytest.fixture
+def data_service_client(
+    data_service_mock: DataServiceMock
+) -> DataServiceClient:
+    """HTTP-клиент, направленный в fake data-service."""
+    return make_client(data_service_mock)
+
+
+@pytest.fixture
+def client(data_service_client: DataServiceClient) -> Iterator[TestClient]:
+    """TestClient с подменённым data-service."""
+    app.dependency_overrides[get_data_service_client] = (
+        lambda: data_service_client
+    )
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()

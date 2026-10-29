@@ -10,7 +10,6 @@ from app.schemas.loan_history import LoanHistory
 from app.schemas.profile import Profile
 from app.service import app
 from app.storage.in_memory_storage import InMemoryStorage
-from app.storage.initial_test_datas import init_test_storage
 
 
 @pytest.fixture
@@ -31,6 +30,7 @@ async def isolated_storage(
     monkeypatch.setattr(get_user_data, "in_memory_storage", test_storage)
     monkeypatch.setattr(put_user_data, "in_memory_storage", test_storage)
     yield test_storage
+
 
 @pytest.fixture
 def seed_storage(

@@ -191,7 +191,6 @@ class TestInstantRejectionRepeater:
             issue_date=datetime.now(tz=UTC).date() - timedelta(days=days_ago),
             term_days=365,
         )
-
         assert instant_rejection_repeater(
             user_data_factory(), [credit_history]
         ) == expected_rejection

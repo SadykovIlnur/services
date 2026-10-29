@@ -26,7 +26,8 @@ UPDATE_LOAN_FIELDS: frozenset[str] = frozenset({"status", "close_date"})
 PHONE_PATTERN = r"^7\d{10}$"
 
 # Паттерн уникального идентификатора записи займа
-LOAN_ID_PATTERN = r"^loan_\d{8}_\d{3}$"
+# Формат: loan_{phone}_{timestamp}
+LOAN_ID_PATTERN = r"^loan_7\d{10}_\d{14}$"
 
 # Минимально-допустимое значение age (возраст) в schemas
 SCHEMAS_MIN_AGE = 0

@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api.v1 import get_user_data, put_user_data
+from app.api.v1 import debug, get_user_data, put_user_data
 from app.storage.in_memory_storage import in_memory_storage
 from app.storage.initial_test_datas import init_test_storage
 
@@ -11,6 +11,7 @@ from app.storage.initial_test_datas import init_test_storage
 data_service_router = APIRouter(prefix="")
 data_service_router.include_router(get_user_data.router)
 data_service_router.include_router(put_user_data.router)
+data_service_router.include_router(debug.router)
 
 
 @asynccontextmanager

@@ -3,20 +3,30 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api.v1 import scoring
-from app.storage.in_memory_storage import in_memory_storage
-from app.storage.initial_test_datas import init_test_storage
+from app.api.v1 import pioneer_scoring, repeater_scoring
+from app.clients.data_service import DataServiceClient
+from app.config.config import load_config
 
 
 scoring_router = APIRouter(prefix="/api")
-scoring_router.include_router(scoring.router)
+scoring_router.include_router(pioneer_scoring.router)
+scoring_router.include_router(repeater_scoring.router)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    """Заполнение локального хранилища тестовыми данными."""
-    await init_test_storage(in_memory_storage)
-    yield
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """
+    Загружает конфиг, создаёт HTTP-клиент data-service и
+    кладёт их в ``app.state`` для DI через зависимости.
+    """
+    config = load_config()
+    data_service_client = DataServiceClient(config.data_service)
+    app.state.config = config
+    app.state.data_service_client = data_service_client
+    try:
+        yield
+    finally:
+        await data_service_client.close()
 
 
 app = FastAPI(

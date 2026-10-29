@@ -34,7 +34,7 @@ class LoanBase(BaseModel):
     loan_id: str = Field(
         ...,
         pattern=LOAN_ID_PATTERN,
-        description="Уникальный id займа типа 'loan_YYYYMMDD_NNN'.",
+        description="Уникальный id займа типа 'loan_{phone}_{timestamp}'.",
     )
     close_date: date | None = None
 

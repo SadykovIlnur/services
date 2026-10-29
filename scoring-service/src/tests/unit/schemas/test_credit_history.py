@@ -17,6 +17,7 @@ def test_credit_history_accepts_valid_data(credit_history_factory) -> None:
     assert record.status == CLOSED
     assert record.close_date is not None
     assert isinstance(record.close_date, date)
+    assert record.loan_id == "loan_79123456789_20240115120000"
 
 
 def test_credit_history_rejects_invalid_amount(credit_history_factory) -> None:
@@ -96,3 +97,25 @@ def test_credit_history_rejects_extra_field(credit_history_factory) -> None:
     """Схема корректно обрабатывает(запрещает) дополнительные поля."""
     with pytest.raises(ValidationError):
         credit_history_factory(extra_field="extra_field")
+
+
+@pytest.mark.parametrize(
+    "loan_id",
+    [
+        pytest.param("", id="empty_loan_id"),
+        pytest.param("loan_79123456789_2024011512000", id="short_timestamp"),
+        pytest.param("loan_79123456789_202401151200001", id="long_timestamp"),
+        pytest.param("loan_7912345678_20240115120000", id="short_phone"),
+        pytest.param(
+            "loan_99123456789_20240115120000", id="phone_not_start_with_7"
+        ),
+        pytest.param("79123456789_20240115120000", id="no_loan_prefix"),
+        pytest.param("loan-79123456789-20240115120000", id="wrong_devider"),
+    ],
+)
+def test_credit_history_rejects_invalid_loan_id(
+    credit_history_factory, loan_id: str
+) -> None:
+    """Схема корректно обрабатывает невалидные данные (loan_id)."""
+    with pytest.raises(ValidationError):
+        credit_history_factory(loan_id=loan_id)

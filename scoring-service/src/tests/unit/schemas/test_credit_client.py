@@ -9,13 +9,14 @@ from app.constants import (
     SCHEMAS_MIN_MONTHLY_INCOME,
     UNEMPLOYED,
 )
+from tests.constants import PHONE
 
 
 def test_user_data_accepts_valid_data(user_data_factory) -> None:
     """Схема корректно принимает валидные данные."""
     user_data = user_data_factory()
 
-    assert user_data.phone == "79123456789"
+    assert user_data.phone == PHONE
     assert user_data.age == 28
     assert user_data.monthly_income == 45_000
     assert user_data.employment_type == FULL_TIME
@@ -25,12 +26,11 @@ def test_user_data_accepts_valid_data(user_data_factory) -> None:
 @pytest.mark.parametrize(
     "phone",
     [
-        pytest.param({"phone": "7123456789"}, id="10_digits"),
-        pytest.param({"phone": "712345678910"}, id="12_digits"),
-        pytest.param({"phone": "99123456789"}, id="first_digit_not_7"),
-        pytest.param({"phone": "7qwertyuiop"}, id="non_digits"),
-        pytest.param({"phone": ""}, id="no_phone"),
-        pytest.param({}, id="missing_field"),
+        pytest.param("7123456789", id="10_digits"),
+        pytest.param("712345678910", id="12_digits"),
+        pytest.param("99123456789", id="first_digit_not_7"),
+        pytest.param("7qwertyuiop", id="non_digits"),
+        pytest.param("", id="no_phone"),
     ],
 )
 def test_user_data_rejects_invalid_phone_data(
