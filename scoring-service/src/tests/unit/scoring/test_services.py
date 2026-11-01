@@ -1,5 +1,5 @@
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -7,29 +7,23 @@ from fastapi import HTTPException, status
 
 from app.clients.data_service import DataServiceClient
 from app.constants import (
-    ACCEPTED,
-    FREELANCE,
+    KAFKA_MESSAGE_VERSION,
     LOAN_ID_PATTERN,
     LOAN_ID_TIMESTAMP_FORMAT,
     MICRO_LOAN,
     OPEN,
-    PIONEER,
-    PRIME_CREDIT,
-    REJECTED,
+    PIONEER_ACCEPTED,
+    REPEATER_ACCEPTED,
 )
 from app.exceptions.data_service_exceptions import DataServiceError
-from app.schemas.scoring import PioneerScoringRequest, RepeaterScoringRequest
-from app.schemas.data_service import UserDataRequest, UserDataResponse
+from app.schemas.data_service import UserDataResponse
 from app.scoring.services import (
     _build_history_record,
+    _build_kafka_message,
     _generate_loan_id,
     _receive_credit_client,
-    _save_user_data,
-    pioneer_scoring_process,
-    repeater_scoring_process,
 )
 from tests.constants import PHONE
-from tests.mocks import DataServiceMock, make_client, seed_user
 
 
 class TestGenerateLoanId:
@@ -115,257 +109,57 @@ class TestReceiveCreditClient:
         assert exc.value.status_code == status.HTTP_502_BAD_GATEWAY
 
 
-class TestSaveUserData:
-    """Корректная работа функции _save_user_data."""
+class TestBuildKafkaMessage:
+    """Корректная работа функции _build_kafka_message."""
 
-    @pytest.mark.asyncio
-    async def test_success(
+    def test_build_pioneer_message(
         self,
-        data_service_profile_factory,
-    ) -> None:
-        """Успешное выполнение put-запроса."""
-        client = MagicMock(spec=DataServiceClient)
-        client.put_user_data = AsyncMock(return_value=None)
-        request_data = UserDataRequest(
-            phone=PHONE,
-            profile=data_service_profile_factory(),
-        )
-
-        await _save_user_data(client, request_data, client_type=PIONEER)
-
-        client.put_user_data.assert_awaited_once_with(request_data)
-
-    @pytest.mark.asyncio
-    async def test_returns_502(
-        self,
-        data_service_profile_factory,
-    ) -> None:
-        """data-service недоступен, ошибка 502."""
-        client = MagicMock(spec=DataServiceClient)
-        client.put_user_data = AsyncMock(
-            side_effect=DataServiceError("Сервис данных недоступен.")
-        )
-        request_data = UserDataRequest(
-            phone=PHONE,
-            profile=data_service_profile_factory(),
-        )
-
-        with pytest.raises(HTTPException) as exc:
-            await _save_user_data(
-                client, request_data, client_type=PIONEER
-            )
-
-        assert exc.value.status_code == status.HTTP_502_BAD_GATEWAY
-
-
-class TestPioneerScoringProcess:
-    """Корректная работа pioneer_scoring_process."""
-
-    @pytest.mark.asyncio
-    async def test_accepted_contain_profile_and_loan(
-        self,
-        user_data_factory,
         credit_product_factory,
+        data_service_profile_factory,
     ) -> None:
-        """При ACCEPTED PUT-запрос содержит профиль и запись займа."""
-        mock = DataServiceMock()
-        client = make_client(mock)
+        """Создание сообщения для pioneer-клиента."""
         product = credit_product_factory(
-            name=MICRO_LOAN, max_amount=30_000, term_days=30
+            name=MICRO_LOAN, max_amount=50_000, term_days=30
         )
-        request = PioneerScoringRequest(
-            user_data=user_data_factory(),
-            products=[product],
+        profile = data_service_profile_factory()
+        message = _build_kafka_message(
+            phone=PHONE,
+            event=PIONEER_ACCEPTED,
+            product=product,
+            profile=profile,
         )
+        assert message.version == KAFKA_MESSAGE_VERSION
+        assert message.occurred_at.tzinfo is not None
+        assert message.occurred_at.utcoffset() == timedelta(0)
+        assert message.phone == PHONE
+        assert message.event == PIONEER_ACCEPTED
+        assert message.profile == profile
+        assert message.history_entry.product_name == MICRO_LOAN
+        assert message.history_entry.amount == 50_000
+        assert message.history_entry.term_days == 30
+        assert message.history_entry.status == OPEN
+        assert message.history_entry.close_date is None
+        assert re.match(LOAN_ID_PATTERN, message.history_entry.loan_id)
 
-        response = await pioneer_scoring_process(request, client)
-        payload = mock.put_calls[0]
-
-        assert response.decision == ACCEPTED
-        assert response.product == product
-        assert len(mock.put_calls) == 1
-        assert payload["phone"] == PHONE
-        assert "phone" not in payload["profile"]
-        assert payload["profile"]["age"] == 28
-        assert payload["profile"]["monthly_income"] == 45_000
-        assert payload["loan_entry"]["product_name"] == MICRO_LOAN
-        assert payload["loan_entry"]["amount"] == 30_000
-        assert payload["loan_entry"]["term_days"] == 30
-        assert payload["loan_entry"]["status"] == OPEN
-        assert "close_date" not in payload["loan_entry"]
-        assert re.match(LOAN_ID_PATTERN, payload["loan_entry"]["loan_id"])
-        assert mock.get_user(PHONE) is not None
-
-    @pytest.mark.asyncio
-    async def test_rejected_does_not_call_put(
-        self,
-        user_data_factory,
-        credit_product_factory,
-    ) -> None:
-        """При REJECTED PUT-запрос не выполняется."""
-        mock = DataServiceMock()
-        client = make_client(mock)
-        request = PioneerScoringRequest(
-            user_data=user_data_factory(
-                age=20,
-                monthly_income=15_000,
-                employment_type=FREELANCE,
-                has_property=False,
-            ),
-            products=[credit_product_factory()],
-        )
-
-        response = await pioneer_scoring_process(request, client)
-
-        assert response.decision == REJECTED
-        assert response.product is None
-        assert mock.put_calls == []
-
-    @pytest.mark.asyncio
-    async def test_error_502_on_put(
-        self,
-        user_data_factory,
-        credit_product_factory,
-    ) -> None:
-        """Ошибка 502 на PUT-запросе."""
-        mock = DataServiceMock()
-        mock.fail_put(times=2)
-        client = make_client(mock)
-        request = PioneerScoringRequest(
-            user_data=user_data_factory(),
-            products=[credit_product_factory()],
-        )
-
-        with pytest.raises(HTTPException) as exc:
-            await pioneer_scoring_process(request, client)
-
-        assert exc.value.status_code == status.HTTP_502_BAD_GATEWAY
-
-
-class TestRepeaterScoringProcess:
-    """Корректная работа repeater_scoring_process."""
-
-    @pytest.mark.asyncio
-    async def test_accepted_contain_only_loan(
-        self,
-        data_service_profile_factory,
-        credit_product_factory,
-    ) -> None:
-        """При ACCEPTED PUT-запрос содержит запись займа."""
-        mock = DataServiceMock()
-        seed_user(mock, data_service_profile_factory)
-        client = make_client(mock)
+    def test_build_repeater_message(self, credit_product_factory) -> None:
+        """Создание сообщения для repeater-клиента."""
         product = credit_product_factory(
-            name=PRIME_CREDIT, max_amount=150_000, term_days=90
+            name=MICRO_LOAN, max_amount=50_000, term_days=30
         )
-        request = RepeaterScoringRequest(phone=PHONE, products=[product])
-
-        response = await repeater_scoring_process(request, client)
-        payload = mock.put_calls[0]
-
-        assert response.decision == ACCEPTED
-        assert response.product == product
-        assert len(mock.put_calls) == 1
-        assert payload["phone"] == PHONE
-        assert "profile" not in payload
-        assert payload["loan_entry"]["product_name"] == PRIME_CREDIT
-        assert payload["loan_entry"]["amount"] == 150_000
-        assert payload["loan_entry"]["status"] == OPEN
-        assert re.match(LOAN_ID_PATTERN, payload["loan_entry"]["loan_id"])
-
-    @pytest.mark.asyncio
-    async def test_rejected_not_call_put(
-        self,
-        data_service_profile_factory,
-        credit_product_factory,
-    ) -> None:
-        """При REJECTED PUT-запрос не выполняется."""
-        mock = DataServiceMock()
-        seed_user(
-            mock,
-            lambda: data_service_profile_factory(
-                age=20,
-                monthly_income=15_000,
-                employment_type=FREELANCE,
-                has_property=False,
-            ),
-        )
-        client = make_client(mock)
-        request = RepeaterScoringRequest(
+        message = _build_kafka_message(
             phone=PHONE,
-            products=[credit_product_factory(name=PRIME_CREDIT)],
+            event=REPEATER_ACCEPTED,
+            product=product,
         )
-
-        response = await repeater_scoring_process(request, client)
-
-        assert response.decision == REJECTED
-        assert response.product is None
-        assert mock.put_calls == []
-
-    @pytest.mark.asyncio
-    async def test_error_404_on_client(
-        self,
-        credit_product_factory,
-    ) -> None:
-        """Ошибка 404, если клиента нет, PUT не выполняется."""
-        mock = DataServiceMock()
-        client = make_client(mock)
-        request = RepeaterScoringRequest(
-            phone=PHONE,
-            products=[credit_product_factory(name=PRIME_CREDIT)],
-        )
-
-        with pytest.raises(HTTPException) as exc:
-            await repeater_scoring_process(request, client)
-
-        assert exc.value.status_code == status.HTTP_404_NOT_FOUND
-        assert mock.put_calls == []
-
-    @pytest.mark.asyncio
-    async def test_error_502_on_get(
-        self,
-        data_service_profile_factory,
-        credit_product_factory,
-    ) -> None:
-        """Ошибка 502 на GET-запросе, PUT не выполняется."""
-        mock = DataServiceMock()
-        seed_user(mock, data_service_profile_factory)
-        mock.fail_get(times=2)
-        client = make_client(mock)
-        request = RepeaterScoringRequest(
-            phone=PHONE,
-            products=[credit_product_factory(name=PRIME_CREDIT)],
-        )
-
-        with pytest.raises(HTTPException) as exc:
-            await repeater_scoring_process(request, client)
-
-        assert exc.value.status_code == status.HTTP_502_BAD_GATEWAY
-        assert mock.put_calls == []
-
-    @pytest.mark.asyncio
-    async def test_error_502_on_put(
-        self,
-        data_service_profile_factory,
-        credit_product_factory,
-    ) -> None:
-        """Ошибка 502 на PUT-запросе."""
-        mock = DataServiceMock()
-        seed_user(mock, data_service_profile_factory)
-        mock.fail_put(times=2)
-        client = make_client(mock)
-        request = RepeaterScoringRequest(
-            phone=PHONE,
-            products=[
-                credit_product_factory(
-                    name=PRIME_CREDIT,
-                    max_amount=150_000,
-                    term_days=90,
-                )
-            ],
-        )
-
-        with pytest.raises(HTTPException) as exc:
-            await repeater_scoring_process(request, client)
-
-        assert exc.value.status_code == status.HTTP_502_BAD_GATEWAY
+        assert message.version == KAFKA_MESSAGE_VERSION
+        assert message.occurred_at.tzinfo is not None
+        assert message.occurred_at.utcoffset() == timedelta(0)
+        assert message.phone == PHONE
+        assert message.event == REPEATER_ACCEPTED
+        assert message.profile is None
+        assert message.history_entry.product_name == MICRO_LOAN
+        assert message.history_entry.amount == 50_000
+        assert message.history_entry.term_days == 30
+        assert message.history_entry.status == OPEN
+        assert message.history_entry.close_date is None
+        assert re.match(LOAN_ID_PATTERN, message.history_entry.loan_id)

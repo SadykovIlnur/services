@@ -1,5 +1,13 @@
 # История изменений
 
+## 5. SHIFT-5002
+### Добавлено
+- Клиент Kafka Producer (для PUT-запросов)
+### Изменено
+- Тесты
+### Удалено
+- HTTP-записи PUT /user-data 
+
 ## 4. SHIFT-4944
 ### Добавлено
 - config, dependencies.py, lifespan, клиент data-service, схемы data_service (для связи сервиса с локальным хранилищем data-service)

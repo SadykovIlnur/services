@@ -6,16 +6,20 @@ from fastapi import HTTPException, status
 from app.clients.data_service import DataServiceClient
 from app.constants import (
     ACCEPTED,
+    KAFKA_MESSAGE_VERSION,
     LOAN_ID_TIMESTAMP_FORMAT,
     OPEN,
-    PIONEER,
-    REPEATER,
+    PIONEER_ACCEPTED,
+    REPEATER_ACCEPTED,
     USER_DATA_ENDPOINT,
+    EventType,
 )
+from app.dependencies import KafkaProducerDep
 from app.exceptions.data_service_exceptions import DataServiceError
 from app.schemas.credit_client import DataServiceProfile, UserData
 from app.schemas.credit_history import CreditHistory
-from app.schemas.data_service import UserDataRequest, UserDataResponse
+from app.schemas.data_service import UserDataResponse
+from app.schemas.kafka_message import KafkaMessage
 from app.schemas.product import CreditProduct
 from app.schemas.scoring import (
     PioneerScoringRequest,
@@ -49,6 +53,24 @@ def _build_history_record(
     )
 
 
+def _build_kafka_message(
+    *,
+    phone: str,
+    event: EventType,
+    product: CreditProduct,
+    profile: DataServiceProfile | None = None,
+) -> KafkaMessage:
+    """Формирует сообщение в Kafka."""
+    return KafkaMessage(
+        version=KAFKA_MESSAGE_VERSION,
+        occurred_at=datetime.now(tz=UTC),
+        phone=phone,
+        event=event,
+        profile=profile,
+        history_entry=_build_history_record(phone, product),
+    )
+
+
 async def _receive_credit_client(
     data_service_client: DataServiceClient,
     phone: str,
@@ -75,64 +97,42 @@ async def _receive_credit_client(
     return credit_client
 
 
-async def _save_user_data(
-    data_service_client: DataServiceClient,
-    request_data: UserDataRequest,
-    client_type: str,
-) -> None:
-    """Сохраняет данные клиента в data-service."""
-    try:
-        await data_service_client.put_user_data(request_data)
-    except DataServiceError as exc:
-        logger.exception(
-            "Не удалось сохранить данные %s-клиента: "
-            "phone=%s endpoint=PUT %s error=%s",
-            client_type,
-            request_data.phone,
-            USER_DATA_ENDPOINT,
-            exc,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Не удалось сохранить данные клиента.",
-        ) from exc
-
-
 async def pioneer_scoring_process(
-    request: PioneerScoringRequest,
-    data_service_client: DataServiceClient,
+    request: PioneerScoringRequest, kafka_producer: KafkaProducerDep
 ) -> ScoringResponse:
     """
     Возвращает решение по скорингу на основе данных пользователя и
     списка продуктов и один продукт при одобрении.
-    Сохраняет профиль клиента и одобренный продукт
-    в data-service через PUT-запрос.
+    Сохраняет профиль клиента и одобренный продукт в data-service через
+    "event": "pioneer_accepted" в Kafka.
     Для клиента - pioneer.
     """
     response = await pioneer_scoring(request.user_data, request.products)
     if response.decision == ACCEPTED and response.product is not None:
         phone = request.user_data.phone
-        request_data = UserDataRequest(
+        profile = DataServiceProfile.model_validate(
+            request.user_data.model_dump(exclude={"phone"})
+        )
+        message = _build_kafka_message(
             phone=phone,
-            profile=DataServiceProfile.model_validate(
-                request.user_data.model_dump(exclude={"phone"})
-            ),
-            loan_entry=_build_history_record(phone, response.product),
+            event=PIONEER_ACCEPTED,
+            profile=profile,
+            product=response.product,
         )
-        await _save_user_data(
-            data_service_client, request_data, client_type=PIONEER
-        )
+        await kafka_producer.send(phone, message)
     return response
 
 
 async def repeater_scoring_process(
     request: RepeaterScoringRequest,
     data_service_client: DataServiceClient,
+    kafka_producer: KafkaProducerDep,
 ) -> ScoringResponse:
     """
     Возвращает решение по скорингу на основе данных пользователя и
     списка продуктов и один продукт при одобрении.
-    Обновляет историю клиента в data-service через PUT-запрос.
+    Обновляет историю клиента в data-service через
+    "event": "repeater_accepted" в Kafka.
     Для клиента - repeater.
     """
     credit_client = await _receive_credit_client(
@@ -145,11 +145,11 @@ async def repeater_scoring_process(
         repeater_user_data, credit_client.history, request.products
     )
     if response.decision == ACCEPTED and response.product is not None:
-        request_data = UserDataRequest(
-            phone=request.phone,
-            loan_entry=_build_history_record(request.phone, response.product),
+        phone = request.phone
+        message = _build_kafka_message(
+            phone=phone,
+            event=REPEATER_ACCEPTED,
+            product=response.product,
         )
-        await _save_user_data(
-            data_service_client, request_data, client_type=REPEATER
-        )
+        await kafka_producer.send(phone, message)
     return response

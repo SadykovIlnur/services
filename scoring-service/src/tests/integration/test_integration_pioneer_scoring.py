@@ -1,5 +1,7 @@
 from decimal import Decimal
+from unittest.mock import AsyncMock
 
+from aiokafka.errors import KafkaError
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -9,6 +11,8 @@ from app.constants import (
     CONSUMER_LOAN,
     FREELANCE,
     FULL_TIME,
+    OPEN,
+    PIONEER_ACCEPTED,
     QUICK_MONEY,
     MICRO_LOAN,
     REJECTED,
@@ -17,6 +21,7 @@ from app.constants import (
 from tests.constants import PHONE
 from tests.mocks import DataServiceMock
 from tests.integration.helpers import (
+    get_kafka_call,
     make_product as _product,
     make_user_data as _user_data
 )
@@ -316,40 +321,51 @@ class TestPioneerValidation:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-class TestClientProfileStorage:
-    """Сохранение профиля."""
+class TestPioneerKafkaPublishing:
+    """Публикация события pioneer_accepted в Kafka."""
 
-    def test_accepted_saves_profile(
+    def test_accepted_publishes_pioneer_accepted(
         self,
         client: TestClient,
-        data_service_mock: DataServiceMock,
+        kafka_producer_mock: AsyncMock,
     ) -> None:
-        """При accepted профиль клиента сохраняется."""
-        phone = PHONE
+        """При accepted отправляется event pioneer_accepted."""
         request_data = {
-            "user_data": _user_data(phone=phone),
-            "products": [_product(MICRO_LOAN)],
+            "user_data": _user_data(phone=PHONE),
+            "products": [_product(MICRO_LOAN, max_amount=30_000, term_days=30)],
         }
 
         response = client.post("/api/scoring/pioneer", json=request_data)
-        user = data_service_mock.require_user(phone)
-
+        call = get_kafka_call(kafka_producer_mock)
+        message = call["message"]
+        history_entry = message["history_entry"]
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == ACCEPTED
-        assert user["profile"]["age"] == 28
-        assert user["profile"]["monthly_income"] == 45_000
-        assert user["profile"]["employment_type"] == FULL_TIME
-        assert user["profile"]["has_property"] is True
+        assert call["key"] == PHONE
+        assert message["version"] == 1
+        assert message["phone"] == PHONE
+        assert message["event"] == PIONEER_ACCEPTED
+        assert message["profile"] == {
+            "age": 28,
+            "monthly_income": 45_000,
+            "employment_type": FULL_TIME,
+            "has_property": True,
+        }
+        assert history_entry["product_name"] == MICRO_LOAN
+        assert history_entry["amount"] == 30_000
+        assert history_entry["term_days"] == 30
+        assert history_entry["status"] == OPEN
+        assert history_entry["close_date"] is None
+        assert history_entry["loan_id"].startswith(f"loan_{PHONE}_")
 
-    def test_rejected_does_not_save_profile(
-        self,
-        client: TestClient,
-        data_service_mock: DataServiceMock,
-    ) -> None:
-        """При rejected профиль клиента не сохраняется."""
-        phone = PHONE
+    def test_rejected_does_not_publish(
+            self,
+            client: TestClient,
+            kafka_producer_mock: AsyncMock,
+            ) -> None:
+        """При rejected сообщение в Kafka не отправляется."""
         request_data = {
-            "user_data": _user_data(phone=phone, age=17),
+            "user_data": _user_data(age=17),
             "products": [_product(MICRO_LOAN)],
         }
 
@@ -357,105 +373,7 @@ class TestClientProfileStorage:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == REJECTED
-        assert data_service_mock.get_user(phone) is None
-        assert data_service_mock.put_calls == []
-
-    def test_accepted_overwrites_previous_profile(
-        self,
-        client: TestClient,
-        data_service_mock: DataServiceMock,
-    ) -> None:
-        """Повторный accepted перезаписывает профиль в data-service."""
-        phone = PHONE
-        first_request_data = {
-            "user_data": _user_data(phone=phone, age=30),
-            "products": [_product(MICRO_LOAN)],
-        }
-        second_request_data = {
-            "user_data": _user_data(phone=phone, age=40),
-            "products": [_product(MICRO_LOAN)],
-        }
-
-        client.post(
-            "/api/scoring/pioneer", json=first_request_data
-        )
-        client.post(
-            "/api/scoring/pioneer", json=second_request_data
-        )
-        user = data_service_mock.require_user(phone)
-
-        assert user["profile"]["age"] == 40
-        assert len(user["history"]) == 2
-
-    def test_accepted_sends_loan_entry(
-        self,
-        client: TestClient,
-        data_service_mock: DataServiceMock,
-    ) -> None:
-        """PUT содержит loan_entry c корректным loan_id и статусом open."""
-        phone = PHONE
-        request_data = {
-            "user_data": _user_data(phone=phone),
-            "products": [_product(MICRO_LOAN, term_days=11, max_amount=33_000)],
-        }
-
-        client.post("/api/scoring/pioneer", json=request_data)
-        body = data_service_mock.put_calls[0]
-        entry = body["loan_entry"]
-
-        assert len(data_service_mock.put_calls) == 1
-        assert body["phone"] == phone
-        assert body["profile"]["age"] == 28
-        assert entry["product_name"] == MICRO_LOAN
-        assert entry["amount"] == 33_000
-        assert entry["term_days"] == 11
-        assert entry["status"] == "open"
-        assert entry.get("close_date") is None 
-        assert entry["loan_id"].startswith(f"loan_{phone}_")
-
-    def test_accepted_returns_502_when_data_service_unavailable(
-        self,
-        client: TestClient,
-        data_service_mock: DataServiceMock,
-    ) -> None:
-        """Если PUT исчерпал ретраи — 502, данные не сохранены."""
-        phone = PHONE
-        request_data = {
-            "user_data": _user_data(phone=phone),
-            "products": [_product(MICRO_LOAN)],
-        }
-        data_service_mock.fail_put(times=10)
-
-        response = client.post(
-            "/api/scoring/pioneer", json=request_data
-        )
-
-        assert response.status_code == status.HTTP_502_BAD_GATEWAY
-        assert data_service_mock.get_user(phone) is None
-
-
-class TestPioneerDataServiceErrors:
-    """Обработка ошибок data-service."""
-
-    def test_returns_502_when_put_fails(
-        self,
-        client: TestClient,
-        data_service_mock: DataServiceMock,
-    ) -> None:
-        """PUT /user-data после всех ретраев отдаёт 5xx — 502."""
-        phone = PHONE
-        request_data = {
-            "user_data": _user_data(phone=phone),
-            "products": [_product(MICRO_LOAN)],
-        }
-        data_service_mock.fail_put(times=10)
-
-        response = client.post(
-            "/api/scoring/pioneer", json=request_data,
-        )
-
-        assert response.status_code == status.HTTP_502_BAD_GATEWAY
-        assert data_service_mock.get_user(phone) is None
+        assert kafka_producer_mock.send_and_wait.called is False
 
     def test_pioneer_does_not_call_get(
         self,
@@ -464,34 +382,25 @@ class TestPioneerDataServiceErrors:
     ) -> None:
         """pioneer не делает GET-запросов."""
         request_data = {
-                "user_data": _user_data(),
-                "products": [_product(MICRO_LOAN)],
-        }
-
-        client.post(
-            "/api/scoring/pioneer", json=request_data,
-        )
-
-        assert data_service_mock.get_calls == []
-
-    def test_retries_on_transient_5xx_then_succeeds(
-        self,
-        client: TestClient,
-        data_service_mock: DataServiceMock,
-    ) -> None:
-        """Ошибка 500 на PUT, ретрай, успех."""
-        phone = PHONE
-        request_data = {
-            "user_data": _user_data(phone=phone),
+            "user_data": _user_data(),
             "products": [_product(MICRO_LOAN)],
         }
-        data_service_mock.fail_put(times=1)
+        client.post("/api/scoring/pioneer", json=request_data)
+        assert data_service_mock.get_calls == []
 
-        response = client.post(
-            "/api/scoring/pioneer", json=request_data,
+    def test_accepted_returns_200_when_kafka_fails(
+        self,
+        client: TestClient,
+        kafka_producer_mock: AsyncMock,
+    ) -> None:
+        """При ошибке отправки в Kafka: возвращать клиенту 200 OK."""
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+        kafka_producer_mock.send_and_wait.side_effect = KafkaError(
+            "KafkaError"
         )
-
+        response = client.post("/api/scoring/pioneer", json=request_data)
         assert response.status_code == status.HTTP_200_OK
-        assert response.json()["decision"] == "accepted"
-        assert data_service_mock.get_user(phone) is not None
-        assert len(data_service_mock.put_calls) == 2
+        assert response.json()["decision"] == ACCEPTED

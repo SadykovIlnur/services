@@ -7,7 +7,7 @@ import httpx
 from app.config.config import DataServiceConfig
 from app.constants import USER_DATA_ENDPOINT
 from app.exceptions.data_service_exceptions import DataServiceError
-from app.schemas.data_service import UserDataRequest, UserDataResponse
+from app.schemas.data_service import UserDataResponse
 
 
 logger = logging.getLogger(__name__)
@@ -115,17 +115,6 @@ class DataServiceClient:
                 f"при GET {USER_DATA_ENDPOINT} (phone={phone})"
             )
         return UserDataResponse.model_validate(response.json())
-
-    async def put_user_data(self, request: UserDataRequest) -> None:
-        """Создаёт/обновляет данные клиента в data-service."""
-        request_data = request.model_dump(mode="json", exclude_none=True)
-        response = await self._send_request("PUT", json=request_data)
-        if not response.is_success:
-            self._log_unexpected_response("PUT", request.phone, response)
-            raise DataServiceError(
-                f"data-service вернул {response.status_code} "
-                f"при PUT {USER_DATA_ENDPOINT} (phone={request.phone})"
-            )
 
     @staticmethod
     def _log_attempt(

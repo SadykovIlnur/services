@@ -6,6 +6,61 @@
 API-сервис данных, который хранит все данные о клиентах(профиль и кредитную историю) в локальной памяти, предоставляя API-интерфейс для управления этой информацией. Сервис поддерживает создание, обновление и получение данных пользователей, готов к интеграции с другими сервисами системы.
 
 
+## Обрабатываемые события из Kafka:
+
+При старте приложения поднимается фоновый consumer, который читает топик `scoring_results`, который содержит события, публикуемые scoring-service:
+- `pioneer_accepted` — новый клиент; событие содержит `profile` и первую `history_entry`;
+- `repeater_accepted` — повторный клиент; событие содержит только `history_entry` (профиль не меняется).
+Ключ сообщения — номер телефона клиента (`phone`).
+Все события версионированы (текущая версия — "version": 1)
+
+Примеры сообщений Kafka:
+1. pioneer_accepted
+```json
+{
+  "version": 1,
+  "occurred_at": "2024-01-15T12:30:45.123Z",
+  "phone": "79123456789",
+  "event": "pioneer_accepted",
+  "profile": {
+    "age": 25,
+    "monthly_income": 35000,
+    "employment_type": "full_time",
+    "has_property": false
+  },
+  "history_entry": {
+    "loan_id": "loan_79123456789_20240115123045",
+    "product_name": "StarterLoan",
+    "amount": 30000,
+    "issue_date": "2024-01-15",
+    "term_days": 90,
+    "status": "open",
+    "close_date": null
+  }
+}
+```
+
+2. repeater_accepted
+```json
+{
+  "version": 1,
+  "occurred_at": "2024-06-20T15:22:10.456Z",
+  "phone": "79123456789",
+  "event": "repeater_accepted",
+  "profile": null,
+  "history_entry": {
+    "loan_id": "loan_79123456789_20240620152210",
+    "product_name": "LoyaltyLoan",
+    "amount": 50000,
+    "issue_date": "2024-06-20",
+    "term_days": 60,
+    "status": "open",
+    "close_date": null
+  }
+}
+```
+
+
 ## Документация для API:
 
 После запуска проекта по адресу (http://127.0.0.1:8010/data-service/docs) и (http://127.0.0.1:8010/data-service/redoc) будет доступна документация для API. В документации описано, как работает API: приведены примеры запросов и ожидаемых ответов, коды ошибок.
@@ -20,7 +75,7 @@ API-сервис данных, который хранит все данные �
 
 ## Запуск проекта
 
-См. в файле CONTRIBUTING.md.
+См. в файле services/CONTRIBUTING.md.
 
 
 ## Начальные данные:
@@ -156,8 +211,10 @@ HTTP/1.1" 201 Created
 - Python
 - FastAPI
 - Pydantic
+- Kafka
 - Poetry
 - Uvicorn
+- Docker
 - pytest
 
 

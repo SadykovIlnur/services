@@ -254,6 +254,7 @@ class TestUpdateProfileAndHistory:
         """
         record = loan_history_factory()
         loan_record = LoanRequestData(**record.model_dump())
+
         with pytest.raises(HTTPException) as exception:
             await storage.upsert_user_data(
                 phone=PHONE,
@@ -288,7 +289,9 @@ class TestUpdateProfileAndHistory:
         "rejected_field",
         [
             pytest.param({"amount": 500_000}, id="amount"),
-            pytest.param({"product_name": "AnotherProduct"}, id="product_name"),
+            pytest.param(
+                {"product_name": "AnotherProduct"}, id="product_name"
+            ),
             pytest.param({"issue_date": "2020-12-20"}, id="issue_date"),
             pytest.param({"term_days": 100}, id="term_days"),
         ],
@@ -369,3 +372,103 @@ class TestUpdateProfileAndHistory:
         assert client_profile.profile.age == 40
         assert len(client_profile.history) == 1
         assert client_profile.history[0].loan_id == VALID_LOAN_ID
+
+
+class TestMakeKafkaMessageEvent:
+    """Корректная работа метода make_kafka_message_event."""
+
+    async def test_create_new_profile_and_history(
+        self, storage, profile_factory, loan_history_factory
+    ) -> None:
+        """Создание профиля и кредитной истории: флаг - True."""
+        profile = profile_factory()
+        history_record = loan_history_factory()
+
+        add_record = await storage.make_kafka_message_event(
+            phone=PHONE, profile=profile, loan_entry=history_record
+        )
+        client = await storage.get_profile(PHONE)
+
+        assert add_record is True
+        assert client is not None
+        assert client.profile == profile
+        assert client.history == [history_record]
+
+    async def test_no_client_and_profile(
+        self, storage, loan_history_factory
+    ) -> None:
+        """- если клиента нет и profile is None — KeyError."""
+        with pytest.raises(KeyError):
+            await storage.make_kafka_message_event(
+                phone=PHONE,
+                profile=None,
+                loan_entry=loan_history_factory(),
+            )
+
+    async def test_add_new_loan_history(
+        self, storage, profile_factory, loan_history_factory
+    ) -> None:
+        """Добавление кредитной записи: флаг - True."""
+        loan_record = loan_history_factory()
+        await storage.save_profiles([(PHONE, profile_factory(), [])])
+        client = await storage.get_profile(PHONE)
+
+        add_record = await storage.make_kafka_message_event(
+            phone=PHONE, profile=None, loan_entry=loan_record
+        )
+
+        assert add_record is True
+        assert client is not None
+        assert client.history == [loan_record]
+
+    async def test_duplicate_loan_id(
+        self, storage, profile_factory, loan_history_factory
+    ) -> None:
+        """- если loan_id уже есть — ничего не делает, False."""
+        record = loan_history_factory()
+        await storage.save_profiles([(PHONE, profile_factory(), [record])])
+        client = await storage.get_profile(PHONE)
+
+        add_record = await storage.make_kafka_message_event(
+            phone=PHONE, profile=None, loan_entry=record
+        )
+
+        assert add_record is False
+        assert client is not None
+        assert client.history == [record]
+
+    async def test_updates_profile(
+        self, storage, profile_factory, loan_history_factory
+    ) -> None:
+        """Обновление профиля существующего клиента."""
+        new_profile = profile_factory(age=50)
+        await storage.save_profiles([(PHONE, profile_factory(age=25), [])])
+
+        add_record = await storage.make_kafka_message_event(
+            phone=PHONE,
+            profile=new_profile,
+            loan_entry=loan_history_factory(),
+        )
+        client = await storage.get_profile(PHONE)
+
+        assert add_record is True
+        assert client is not None
+        assert client.profile.age == 50
+
+    async def test_update_profile_and_add_loan(
+        self, storage, profile_factory, loan_history_factory
+    ) -> None:
+        """Обновление profile и добавление кредитной записи."""
+        new_profile = profile_factory(age=50)
+        history_record = loan_history_factory()
+        await storage.save_profiles([(PHONE, profile_factory(age=25), [])])
+
+        add_record = await storage.make_kafka_message_event(
+            phone=PHONE, profile=new_profile, loan_entry=history_record
+        )
+        client = await storage.get_profile(PHONE)
+
+        assert add_record is True
+        assert client is not None
+        assert client.profile.age == 50
+        assert client.history == [history_record]

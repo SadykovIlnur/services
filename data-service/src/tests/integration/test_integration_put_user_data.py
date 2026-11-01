@@ -5,6 +5,7 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.constants import (
+    CLOSED,
     FREELANCE,
     FULL_TIME,
     OPEN,
@@ -252,9 +253,7 @@ class TestPutUserDataUpdate:
                 ),
             ),
         )
-        get_response = client.get(
-            "/user-data", params={"phone": phone}
-        )
+        get_response = client.get("/user-data", params={"phone": phone})
         response_data = get_response.json()
         loan_record = response_data["history"][0]
 
@@ -263,6 +262,70 @@ class TestPutUserDataUpdate:
         assert loan_record["loan_id"] == "loan_79111111112_20230115120000"
         assert loan_record["status"] == OPEN
         assert loan_record["close_date"] is None
+
+    def test_add_second_loan_to_existing_history(
+        self, client: TestClient, seed_storage
+    ) -> None:
+        """Добавление второй записи к клиенту с непустой историей."""
+        phone = "79111111111"
+        seed_storage([
+            (
+                phone,
+                make_profile_obj(),
+                [
+                    make_loan_obj(loan_id="loan_79111111111_20230115120000"),
+                    make_loan_obj(loan_id="loan_79111111111_20240115120000"),
+                ],
+            )
+        ])
+        request_data = make_user_data(
+            phone=phone,
+            loan_entry=make_loan_entry(loan_id=VALID_LOAN_ID),
+        )
+
+        response = client.put("/user-data", json=request_data)
+        get_response = client.get("/user-data", params={"phone": phone})
+        response_data = get_response.json()
+        loan_ids = {record["loan_id"] for record in response_data["history"]}
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response_data["history"]) == 3
+        assert loan_ids == {
+            "loan_79111111111_20230115120000",
+            "loan_79111111111_20240115120000",
+            VALID_LOAN_ID,
+        }
+
+    def test_update_profile_only(
+        self, client: TestClient, seed_storage
+    ) -> None:
+        """Обновление только profile не меняя кредитную историю."""
+        phone = "79111111111"
+        seed_storage([
+            (
+                phone,
+                make_profile_obj(),
+                [
+                    make_loan_obj(loan_id="loan_79111111111_20230115120000"),
+                    make_loan_obj(loan_id="loan_79111111111_20240115120000"),
+                ],
+            )
+        ])
+        request_data = make_user_data(
+            phone=phone,
+            profile=make_profile(age=40, employment_type=FREELANCE),
+        )
+
+        history_before = client.get(
+            "/user-data", params={"phone": phone}
+        ).json()["history"]
+        response = client.put("/user-data", json=request_data)
+        history_after = client.get(
+            "/user-data", params={"phone": phone}
+        ).json()["history"]
+
+        assert response.status_code == status.HTTP_200_OK
+        assert history_after == history_before
 
 
 class TestPutUserDataErrors:
@@ -374,6 +437,60 @@ class TestPutUserDataErrors:
         response = client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
+
+    def test_close_date_before_issue_date(
+        self, client: TestClient, seed_storage
+    ) -> None:
+        """close_date раньше issue_date."""
+        phone = "79111111112"
+        loan_id = "loan_79111111112_20230115120000"
+        seed_storage([
+            (phone, make_profile_obj(), [make_loan_obj(loan_id=loan_id)])
+        ])
+        request_data = make_user_data(
+            phone=phone,
+            loan_entry=make_loan_entry(
+                loan_id=loan_id,
+                partial=True,
+                close_date="2000-01-01",
+            ),
+        )
+
+        response = client.put("/user-data", json=request_data)
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def test_closed_loan_without_close_date(
+        self, client: TestClient, seed_storage
+    ) -> None:
+        """Перевод open в closed без close_date."""
+        phone = "79111111114"
+        loan_id = "loan_79111111114_20240116120000"
+        seed_storage([
+            (
+                phone,
+                make_profile_obj(),
+                [
+                    make_loan_obj(
+                        loan_id=loan_id,
+                        status=OPEN,
+                        close_date=None,
+                    )
+                ],
+            )
+        ])
+        request_data = make_user_data(
+            phone=phone,
+            loan_entry=make_loan_entry(
+                loan_id=loan_id,
+                partial=True,
+                status=CLOSED,
+            ),
+        )
+
+        response = client.put("/user-data", json=request_data)
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
     def test_new_loan_with_partial_data_fails(
         self, client: TestClient

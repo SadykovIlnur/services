@@ -93,7 +93,6 @@ class InMemoryStorage:
             else:
                 client_profile = cast(ProfileStorage, client_profile)
                 created_new_profile = False
-
             if loan_entry is not None:
                 client_profile.history = self._create_or_update_loan(
                     client_profile.history,
@@ -101,6 +100,41 @@ class InMemoryStorage:
                 )
 
             return created_new_profile
+
+    async def make_kafka_message_event(
+        self,
+        phone: str,
+        profile: Profile | None,
+        loan_entry: LoanHistory,
+    ) -> bool:
+        """
+        Идемпотентно применяет событие скоринга из Kafka:
+        - если клиента нет и передан profile — создаёт нового, True.
+        - если клиента нет и profile is None — KeyError.
+        - если loan_id уже есть — ничего не делает, False.
+        - иначе добавляет запись, True.
+        """
+        async with self._lock:
+            client_profile = self._profile_base.get(phone)
+            if client_profile is None:
+                if profile is None:
+                    raise KeyError(
+                        f"Клиент phone={phone} отсутствует в базе, "
+                        "в ивенте отсутствует profile для создания клиента. "
+                        "Событие пропущено."
+                    )
+                client_profile = ProfileStorage(profile=profile)
+                self._profile_base[phone] = client_profile
+            elif profile is not None:
+                client_profile.profile = profile
+
+            if any(
+                record.loan_id == loan_entry.loan_id
+                for record in client_profile.history
+            ):
+                return False
+            client_profile.history.append(loan_entry)
+            return True
 
     def _create_or_update_loan(
         self,
