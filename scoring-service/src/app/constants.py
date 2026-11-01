@@ -134,3 +134,20 @@ LAST_CREDIT_AMOUNT_SCORES = (
 
 # Эндпоинт data-service
 USER_DATA_ENDPOINT: Final[str] = "/user-data"
+
+# Kafka
+
+# Тип событий Kafka
+type EventType = Literal["pioneer_accepted", "repeater_accepted"]
+
+# Событие accepted (pioneer)
+PIONEER_ACCEPTED: Final[EventType] = "pioneer_accepted"
+
+# Событие accepted (repeater)
+REPEATER_ACCEPTED: Final[EventType] = "repeater_accepted"
+
+# Версия сообщения
+KAFKA_MESSAGE_VERSION: Final[int] = 1
+
+# Максимальное время попытки отправки сообщения (в мл.сек.)
+KAFKA_REQUEST_TIMEOUT_MS: Final[int] = 10_000

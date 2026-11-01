@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,11 +7,7 @@ from fastapi.testclient import TestClient
 from app.clients.data_service import DataServiceClient
 from app.dependencies import get_data_service_client
 from app.service import app
-from tests.mocks import (
-    DataServiceMock,
-    make_client,
-    seed_default_users,
-)
+from tests.mocks import DataServiceMock, make_client, seed_default_users
 
 
 @pytest.fixture
@@ -30,7 +27,10 @@ def data_service_client(
 
 
 @pytest.fixture
-def client(data_service_client: DataServiceClient) -> Iterator[TestClient]:
+def client(
+    data_service_client: DataServiceClient,
+    kafka_producer_mock: AsyncMock,
+) -> Iterator[TestClient]:
     """TestClient с подменённым data-service."""
     app.dependency_overrides[get_data_service_client] = (
         lambda: data_service_client

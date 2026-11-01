@@ -58,10 +58,11 @@ API-сервис, который на основе данных клиента (
 
 
 ## Принцип работы сервиса:
+
 При POST-запросе /api/scoring/pioneer сервис:
 - производит скоринг клиента;
 - при получении решения "accepted": формирует запись клиента: профиль (из данных запроса) и первую запись в кредитную историю;
-- производит put-запрос с данными в data-service.
+- публикует событие pioneer_accepted в Kafka с данными в data-service.
 
 При POST-запросе /api/scoring/repeater сервис:
 - производит внутренний вызов в data-service на получение данных клиента (GET /user-data?phone=7XXXXXXXXXX);
@@ -70,7 +71,66 @@ API-сервис, который на основе данных клиента (
   - 404 - возвращает ошибку 404 (клиент отсутствует в базе);
 - производит скоринг клиента;
 - при получении решения "accepted": формирует новую запись в кредитную историю;
-- производит put-запрос с данными в data-service.
+- публикует событие repeater_accepted в Kafka с данными в data-service.
+
+Взаимодействие между сервисами scoring-service и data-service осуществляется:
+- запросы на создание/обновление/добавление данных через брокер сообщений Kafka;
+- GET-запросы по HTTP.
+
+
+## Публикуемые события в Kafka:
+
+После одобрения заявки (`decision = "accepted"`) сервис публикует в топик `scoring_results` одно из событий:
+- `pioneer_accepted` — новый клиент; событие содержит `profile` и первую `history_entry`;
+- `repeater_accepted` — повторный клиент; событие содержит только `history_entry` (профиль не меняется).
+Ключ сообщения — номер телефона клиента (`phone`).
+Все события версионированы (текущая версия — "version": 1)
+
+Примеры сообщений Kafka:
+1. pioneer_accepted
+```json
+{
+  "version": 1,
+  "occurred_at": "2024-01-15T12:30:45.123Z",
+  "phone": "79123456789",
+  "event": "pioneer_accepted",
+  "profile": {
+    "age": 25,
+    "monthly_income": 35000,
+    "employment_type": "full_time",
+    "has_property": false
+  },
+  "history_entry": {
+    "loan_id": "loan_79123456789_20240115123045",
+    "product_name": "StarterLoan",
+    "amount": 30000,
+    "issue_date": "2024-01-15",
+    "term_days": 90,
+    "status": "open",
+    "close_date": null
+  }
+}
+```
+
+2. repeater_accepted
+```json
+{
+  "version": 1,
+  "occurred_at": "2024-06-20T15:22:10.456Z",
+  "phone": "79123456789",
+  "event": "repeater_accepted",
+  "profile": null,
+  "history_entry": {
+    "loan_id": "loan_79123456789_20240620152210",
+    "product_name": "LoyaltyLoan",
+    "amount": 50000,
+    "issue_date": "2024-06-20",
+    "term_days": 60,
+    "status": "open",
+    "close_date": null
+  }
+}
+```
 
 
 ## Документация для API:
@@ -87,8 +147,7 @@ API-сервис, который на основе данных клиента (
 
 ## Запуск проекта
 
-См. в файле CONTRIBUTING.md.
-Сервис scoring-service требует наличие запущенного сервиса data-service. 
+См. в файле services/CONTRIBUTING.md.
 
 
 ## Примеры запросов
@@ -261,8 +320,10 @@ POST .../api/scoring/pioneer
 - Python
 - FastAPI
 - Pydantic
+- Kafka
 - Poetry
 - Uvicorn
+- Docker
 - pytest
 
 

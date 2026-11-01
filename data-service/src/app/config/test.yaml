@@ -1,0 +1,4 @@
+kafka:
+  bootstrap_servers: "localhost:9092"
+  topic: "scoring_results"
+  group_id: "data-service"

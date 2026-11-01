@@ -45,7 +45,7 @@ class TestPioneerScoringRequest:
             PioneerScoringRequest(                   # type: ignore[call-arg]
                 user_data=user_data_factory(),
                 products=[],
-                extra_field="value",
+                extra_field="extra_field",
             )
 
 

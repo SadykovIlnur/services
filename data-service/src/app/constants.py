@@ -52,5 +52,23 @@ CREATE_SIGNAL_FIELDS: tuple[str, ...] = (
     "term_days",
 )
 
-# Поля обязательные для создания.
+# Поля обязательные для создания LoanHistory.
 ALL_CREATE_FIELDS: tuple[str, ...] = (*CREATE_SIGNAL_FIELDS, "status")
+
+
+# Kafka
+
+# Тип событий Kafka
+type EventType = Literal["pioneer_accepted", "repeater_accepted"]
+
+# Событие accepted (pioneer)
+PIONEER_ACCEPTED: Final[EventType] = "pioneer_accepted"
+
+# Событие accepted (repeater)
+REPEATER_ACCEPTED: Final[EventType] = "repeater_accepted"
+
+# Версия сообщения
+KAFKA_MESSAGE_VERSION: Final[int] = 1
+
+# Время sleep перед повторной обработкой сообщения после ошибки(в сек)
+TIMESLEEP = 1.0

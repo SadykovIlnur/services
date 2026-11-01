@@ -34,10 +34,20 @@ class DataServiceConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class KafkaConfig(BaseModel):
+    """Параметры подключения к Kafka."""
+
+    bootstrap_servers: str
+    topic: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class AppConfig(BaseModel):
     """Корневая конфигурация сервиса."""
 
     data_service: DataServiceConfig
+    kafka: KafkaConfig
 
     model_config = ConfigDict(extra="forbid")
 

@@ -37,10 +37,10 @@ tasks:
       - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8020 --reload
 
   run-flow:
-    desc: "Запуск flow-selection-service (порт 8030)"
+    desc: "Запуск flow-selection-service (порт 8000)"
     dir: "/flow-selection-service"
     cmds:
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8030 --reload
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8000 --reload
 
   test-data:
     desc: "Запуск pytest в data-service"

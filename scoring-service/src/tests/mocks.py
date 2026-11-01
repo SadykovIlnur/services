@@ -1,8 +1,9 @@
-import json
 from datetime import UTC, date, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock
 from typing import Any
 
 import httpx
+import pytest
 
 from app.clients.data_service import DataServiceClient
 from app.config.config import DataServiceConfig, RetriesConfig
@@ -23,12 +24,8 @@ class DataServiceMock:
         self._users: dict[str, dict[str, Any]] = {}
         self._get_failures_remaining = 0
         self._get_failure_status = 500
-        self._put_failures_remaining = 0
-        self._put_failure_status = 500
         self.get_calls: list[str] = []
-        self.put_calls: list[dict[str, Any]] = []
         self._get_transport_failures_remaining = 0
-        self._put_transport_failures_remaining = 0
 
     def seed(
         self,
@@ -58,16 +55,9 @@ class DataServiceMock:
         self._get_failures_remaining = times
         self._get_failure_status = status
 
-    def fail_put(self, times: int, status: int = 500) -> None:
-        """Первые `times` PUT-запросов будут отдавать `status`."""
-        self._put_failures_remaining = times
-        self._put_failure_status = status
-
     def handle(self, request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
             return self._handle_get(request)
-        if request.method == "PUT":
-            return self._handle_put(request)
         return httpx.Response(405, json={"detail": "Метод не доступен"})
 
     def _handle_get(self, request: httpx.Request) -> httpx.Response:
@@ -96,49 +86,9 @@ class DataServiceMock:
             },
         )
 
-    def _handle_put(self, request: httpx.Request) -> httpx.Response:
-        request_data = json.loads(request.content)
-        self.put_calls.append(request_data)
-
-        if self._put_transport_failures_remaining > 0:
-            self._put_transport_failures_remaining -= 1
-            raise httpx.ConnectTimeout("Сетевая ошибка")
-
-        if self._put_failures_remaining > 0:
-            self._put_failures_remaining -= 1
-            return httpx.Response(
-                self._put_failure_status, json={"detail": "Отказ сервиса"}
-            )
-
-        phone = request_data["phone"]
-        profile = request_data.get("profile")
-        loan_entry = request_data.get("loan_entry")
-        existing = self._users.get(phone)
-
-        if profile is not None:
-            if existing is None:
-                self._users[phone] = {
-                    "profile": profile,
-                    "history": [],
-                }
-            else:
-                existing["profile"] = profile
-
-        if loan_entry is not None:
-            user = self._users.get(phone)
-            if user is None:
-                return httpx.Response(404, json={"detail": "Клиент не найден"})
-            user["history"].append(loan_entry)
-
-        return httpx.Response(201, json={"status": "ok"})
-
     def fail_get_transport(self, times: int = 1) -> None:
         """Первые `times` GET-запросов бросят ConnectTimeout."""
         self._get_transport_failures_remaining = times
-
-    def fail_put_transport(self, times: int = 1) -> None:
-        """Первые `times` PUT-запросов бросят ConnectTimeout."""
-        self._put_transport_failures_remaining = times
 
 
 def make_client(
@@ -154,6 +104,16 @@ def make_client(
     )
     transport = httpx.MockTransport(test_data.handle)
     return DataServiceClient(config, transport=transport)
+
+
+def fake_aiokafka_producer(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Подменяет AIOKafkaProducer на AsyncMock."""
+    fake = AsyncMock()
+    monkeypatch.setattr(
+        "app.clients.kafka_producer.AIOKafkaProducer",
+        MagicMock(return_value=fake),
+    )
+    return fake
 
 
 def _make_loan_id(phone: str, issue_date: date, suffix: str = "120000") -> str:

@@ -1,13 +1,25 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Callable
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.constants import ADVANTAGE_PLUS, CLOSED, FULL_TIME, MICRO_LOAN
+from app.clients.data_service import DataServiceClient
+from app.clients.kafka_producer import KafkaProducerClient
+from app.constants import (
+    ADVANTAGE_PLUS,
+    CLOSED,
+    FULL_TIME,
+    KAFKA_MESSAGE_VERSION,
+    MICRO_LOAN,
+    PIONEER_ACCEPTED
+)
 from app.schemas.credit_client import DataServiceProfile, UserData
 from app.schemas.credit_history import CreditHistory
 from app.schemas.product import CreditProduct
+from app.schemas.kafka_message import KafkaMessage
+from app.config.config import AppConfig, KafkaConfig, load_config
 from tests.constants import PHONE
 
 
@@ -76,3 +88,58 @@ def data_service_profile_factory():
         profile.update(overrides)
         return DataServiceProfile(**profile)
     return create
+
+
+@pytest.fixture
+def kafka_message_factory(credit_history_factory):
+    """Фикстура-фабрика для создания объектов KafkaMessage."""
+    def create(**overrides: Any) -> KafkaMessage:
+        message: dict[str, Any] = {
+            "version": KAFKA_MESSAGE_VERSION,
+            "occurred_at": datetime.now(tz=UTC),
+            "phone": PHONE,
+            "event": PIONEER_ACCEPTED,
+            "profile": None,
+            "history_entry": credit_history_factory(
+                status="open", close_date=None
+            ),
+        }
+        message.update(overrides)
+        return KafkaMessage(**message)
+    return create
+
+
+@pytest.fixture
+def mock_kafka_producer() -> MagicMock:
+    """Мок Kafka-producer с асинхронным send."""
+    producer = MagicMock(spec=KafkaProducerClient)
+    producer.send = AsyncMock(return_value=None)
+    return producer
+
+
+@pytest.fixture
+def mock_data_service_client() -> MagicMock:
+    """Мок HTTP-клиента data-service."""
+    client = MagicMock(spec=DataServiceClient)
+    client.get_user_data = AsyncMock(return_value=None)
+    return client
+
+
+@pytest.fixture
+def kafka_message(
+    kafka_message_factory: Callable[..., KafkaMessage]
+) -> KafkaMessage:
+    """Валидное Kafka-сообщение для тестов."""
+    return kafka_message_factory()
+
+
+@pytest.fixture(scope="session")
+def app_config() -> AppConfig:
+    """Конфигурация тестового окружения (из config/test.yaml)."""
+    return load_config(env="test")
+
+
+@pytest.fixture
+def kafka_config(app_config: AppConfig) -> KafkaConfig:
+    """Тестовый конфиг Kafka."""
+    return app_config.kafka

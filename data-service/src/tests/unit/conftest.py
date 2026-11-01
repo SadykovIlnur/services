@@ -3,11 +3,24 @@ from typing import Any
 
 import pytest
 
-from app.constants import CLOSED, FULL_TIME, PRIME_CREDIT
+from app.constants import (
+    CLOSED,
+    FULL_TIME,
+    KAFKA_MESSAGE_VERSION,
+    PIONEER_ACCEPTED,
+    PRIME_CREDIT
+)
 from app.schemas.loan_history import LoanHistory
 from app.schemas.profile import Profile
+from app.schemas.kafka_message import KafkaMessage
 from app.storage.in_memory_storage import InMemoryStorage
-from tests.constants import VALID_LOAN_ID
+from tests.constants import PHONE, VALID_LOAN_ID
+
+
+@pytest.fixture
+def storage() -> InMemoryStorage:
+    """Новый экземпляр InMemoryStorage для каждого теста."""
+    return InMemoryStorage()
 
 
 @pytest.fixture
@@ -47,6 +60,19 @@ def loan_history_factory():
 
 
 @pytest.fixture
-def storage() -> InMemoryStorage:
-    """Новый экземпляр InMemoryStorage для каждого теста."""
-    return InMemoryStorage()
+def kafka_message_factory(loan_history_factory):
+    """Фикстура-фабрика для создания объектов KafkaMessage."""
+    def create(**overrides: Any) -> KafkaMessage:
+        message: dict[str, Any] = {
+            "version": KAFKA_MESSAGE_VERSION,
+            "occurred_at": datetime.now(tz=UTC),
+            "phone": PHONE,
+            "event": PIONEER_ACCEPTED,
+            "profile": None,
+            "history_entry": loan_history_factory(
+                status="open", close_date=None
+            ),
+        }
+        message.update(overrides)
+        return KafkaMessage(**message)
+    return create

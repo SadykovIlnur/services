@@ -2,7 +2,6 @@ import httpx
 import pytest
 
 from app.exceptions.data_service_exceptions import DataServiceError
-from app.schemas.data_service import UserDataRequest
 from tests.constants import PHONE
 from tests.mocks import DataServiceMock, make_client, seed_user
 
@@ -111,49 +110,6 @@ class TestGetUserData:
             with pytest.raises(DataServiceError):
                 await client.get_user_data(PHONE)
         assert len(calls) == 1
-
-
-class TestPutUserData:
-    """Корректная работа метода put_user_data."""
-
-    @pytest.mark.asyncio
-    async def test_success_sends(self, data_service_profile_factory) -> None:
-        """Успешный PUT-запрос, нет None-полей."""
-        mock = DataServiceMock()
-        client = make_client(mock)
-        request_data = UserDataRequest(
-            phone=PHONE,
-            profile=data_service_profile_factory(),
-        )
-
-        async with client:
-            await client.put_user_data(request_data)
-        body = mock.put_calls[0]
-
-        assert len(mock.put_calls) == 1
-        assert body["phone"] == PHONE
-        assert body["profile"]["age"] == 28
-        assert "loan_entry" not in body
-
-    @pytest.mark.asyncio
-    async def test_raises_4xx_without_retries(
-        self,
-        data_service_profile_factory,
-    ) -> None:
-        """Ошибка 4xx, DataServiceError без повторных попыток."""
-        mock = DataServiceMock()
-        mock.fail_put(times=10, status=422)
-        client = make_client(mock, max_attempts=3)
-        request_data = UserDataRequest(
-            phone=PHONE,
-            profile=data_service_profile_factory(),
-        )
-
-        async with client:
-            with pytest.raises(DataServiceError):
-                await client.put_user_data(request_data)
-
-        assert len(mock.put_calls) == 1
 
 
 @pytest.mark.asyncio
