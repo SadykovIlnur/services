@@ -264,6 +264,49 @@ class TestPutUserDataUpdate:
         assert loan_record["status"] == OPEN
         assert loan_record["close_date"] is None
 
+    async def test_update_loan_to_close_with_close_date(
+        self, client: AsyncClient, seed_storage
+    ) -> None:
+        """Перевод кредитной записи в closed с close_date."""
+        phone = "79111111114"
+        loan_id = "loan_79111111114_20240116120000"
+        await seed_storage([
+            (
+                phone,
+                make_profile_obj(),
+                [
+                    make_loan_obj(
+                        loan_id=loan_id,
+                        issue_date="2024-01-16",
+                        status=OPEN,
+                        close_date=None,
+                    ),
+                ],
+            )
+        ])
+        new_close_date = (
+            datetime.now(tz=UTC) - timedelta(days=100)
+        ).date().isoformat()
+        request_data = make_user_data(
+            phone=phone,
+            loan_entry=make_loan_entry(
+                loan_id=loan_id,
+                partial=True,
+                status=CLOSED,
+                close_date=new_close_date,
+            ),
+        )
+
+        response = await client.put("/user-data", json=request_data)
+        get_response = await client.get("/user-data", params={"phone": phone})
+        response_data = get_response.json()
+        loan_record = response_data["history"][0]
+
+        assert response.status_code == status.HTTP_200_OK
+        assert loan_record["loan_id"] == loan_id
+        assert loan_record["status"] == CLOSED
+        assert loan_record["close_date"] == new_close_date
+
     async def test_add_second_loan_to_existing_history(
         self, client: AsyncClient, seed_storage
     ) -> None:
@@ -329,6 +372,34 @@ class TestPutUserDataUpdate:
 
         assert response.status_code == status.HTTP_200_OK
         assert history_after == history_before
+
+    async def test_update_loan_without_changes_is_noop(
+        self, client: AsyncClient, seed_storage
+    ) -> None:
+        """loan_entry только с loan_id (статус 200, без изменений)."""
+        phone = "79111111112"
+        loan_id = "loan_79111111112_20230115120000"
+        await seed_storage([
+            (phone, make_profile_obj(), [make_loan_obj(loan_id=loan_id)])
+        ])
+        history_before_response = await client.get(
+            "/user-data", params={"phone": phone}
+        )
+        history_before = history_before_response.json()["history"]
+        request_data = make_user_data(
+            phone=phone,
+            loan_entry=make_loan_entry(loan_id=loan_id, partial=True),
+        )
+
+        response = await client.put("/user-data", json=request_data)
+        history_after_response = await client.get(
+            "/user-data", params={"phone": phone}
+        )
+        history_after = history_after_response.json()["history"]
+
+        assert response.status_code == status.HTTP_200_OK
+        assert history_after == history_before
+        assert history_after[0]["loan_id"] == loan_id
 
 
 class TestPutUserDataErrors:
@@ -544,4 +615,59 @@ class TestPutUserDataErrors:
         )
         response = await client.put("/user-data", json=request_data)
 
-        assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    async def test_create_profile_with_partial_loan_entry(
+        self, client: AsyncClient
+    ) -> None:
+        """Новый профиль с неполным loan_entry."""
+        phone = "79999999999"
+        request_data = make_user_data(
+            phone=phone,
+            profile=make_profile(),
+            loan_entry=make_loan_entry(
+                loan_id=f"loan_{phone}_20250101120000",
+                partial=True,
+                amount=100_000,
+            ),
+        )
+
+        response = await client.put("/user-data", json=request_data)
+        profile = await client.get("/user-data", params={"phone": phone})
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert profile.status_code == status.HTTP_404_NOT_FOUND
+
+    async def test_new_loan_with_partial_data_on_existing_profile(
+        self, client: AsyncClient, seed_storage
+    ) -> None:
+        """Новый loan_id для существующего клиента; данных не хватает."""
+        await seed_storage([
+            (
+                PHONE,
+                make_profile_obj(),
+                [
+                    make_loan_obj(loan_id="loan_79111111111_20230115120000"),
+                    make_loan_obj(loan_id="loan_79111111111_20240115120000"),
+                ],
+            )
+        ])
+        new_loan_id = "loan_79111111111_20250101120000"
+        request_data = make_user_data(
+            phone=PHONE,
+            loan_entry=make_loan_entry(
+                loan_id=new_loan_id,
+                partial=True,
+                amount=100_000,
+            ),
+        )
+
+        response = await client.put("/user-data", json=request_data)
+        history_response = await client.get(
+            "/user-data", params={"phone": PHONE}
+        )
+        history = history_response.json()["history"]
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert len(history) == 2
+        assert new_loan_id not in {record["loan_id"] for record in history}

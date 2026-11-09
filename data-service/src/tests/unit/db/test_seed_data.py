@@ -409,7 +409,7 @@ class TestSeedData:
             "empty_check",
             "base:employment_type.csv",
             "base:loan_status.csv",
-            "base:product.csv",
+            "products",
             "profiles",
             "loans",
         ]

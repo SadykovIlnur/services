@@ -19,6 +19,15 @@ OPEN: Final[CreditStatus] = "open"
 # Статус кредита (закрыт)
 CLOSED: Final[CreditStatus] = "closed"
 
+# Тип клиента
+type FlowType = Literal["pioneer", "repeater"]
+
+# Тип клиента (нового)
+PIONEER: Final[FlowType] = "pioneer"
+
+# Тип клиента (повторного)
+REPEATER: Final[FlowType] = "repeater"
+
 # Поля в кредитной истории, разрешенные для изменеия.
 UPDATE_LOAN_FIELDS: frozenset[str] = frozenset({"status", "close_date"})
 
@@ -89,3 +98,6 @@ PRODUCT_NAME_LENGTH = 30
 
 # Максимальная длина поля status
 STATUS_LENGTH = 10
+
+# Максимальная длина поля flow_type
+FLOW_TYPE_LENGTH = 10

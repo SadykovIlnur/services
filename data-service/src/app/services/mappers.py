@@ -4,8 +4,10 @@ from typing import cast
 
 from app.constants import CreditStatus, EmploymentType
 from app.models.loan import Loan
+from app.models.product import Product
 from app.models.profile import Profile as ProfileModel
 from app.schemas.loan_history import LoanHistory
+from app.schemas.product import ProductResponse
 from app.schemas.profile import Profile
 
 
@@ -50,4 +52,14 @@ def make_profile_schema(profile: ProfileModel) -> ProfileStorage:
     return ProfileStorage(
         profile=profile_model_to_schema(profile),
         history=[loan_history_model_to_schema(loan) for loan in profile.loans],
+    )
+
+
+def product_model_to_schema(product: Product) -> ProductResponse:
+    """Преобразует ORM-модель продукта в Pydantic-схему."""
+    return ProductResponse(
+        name=product.name,
+        max_amount=product.max_amount,
+        term_days=product.term_days,
+        interest_rate_daily=product.interest_rate_daily,
     )

@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,6 +19,7 @@ from app.services.mappers import (
     loan_history_model_to_schema,
     make_profile_schema,
     profile_model_to_schema,
+    product_model_to_schema,
 )
 from tests.constants import VALID_LOAN_ID
 
@@ -355,3 +357,13 @@ class TestProfileStorage:
         )
 
         assert first_profile_storage != second_profile_storage
+
+
+def test_product_model_to_schema(credit_product_factory) -> None:
+    """Корректная работа ф-ии product_model_to_schema."""
+    schema = product_model_to_schema(credit_product_factory())
+
+    assert schema.name == PRIME_CREDIT
+    assert schema.max_amount == 30_000
+    assert schema.term_days == 30
+    assert schema.interest_rate_daily == Decimal("2.0")

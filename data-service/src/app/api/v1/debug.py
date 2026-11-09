@@ -5,10 +5,10 @@ from fastapi import APIRouter
 from app.services.db_storage import db_storage
 
 
-router = APIRouter(prefix="/user-data", tags=["User Data"])
+router = APIRouter(prefix="/_debug", tags=["Debug"])
 
 
-@router.get("/_debug/profiles", include_in_schema=False)
+@router.get("/profiles", include_in_schema=False)
 async def get_profiles_base() -> dict[str, Any]:
     """
     Возвращает список профилей с кредитной историей, сохраненных в памяти.

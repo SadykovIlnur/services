@@ -2,7 +2,8 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from aiokafka.errors import KafkaConnectionError
+from aiokafka.errors import KafkaConnectionError, KafkaError
+from aiokafka.structs import TopicPartition
 
 from app.clients.kafka_consumer import KafkaConsumerClient
 from app.constants import KAFKA_MESSAGE_VERSION, REPEATER_ACCEPTED
@@ -324,3 +325,23 @@ async def test_exception_on_procces_message(
     fake_consumer.commit.assert_awaited_once()
 
     assert process_mock.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_commit_raises_kafka_error(
+    consumer_client: KafkaConsumerClient,
+) -> None:
+    """_commit прокидывает KafkaError из consumer.commit."""
+    fake_consumer = FakeConsumer()
+    fake_consumer.commit = AsyncMock(side_effect=KafkaError("KafkaError"))
+    consumer_client._consumer = fake_consumer
+    message = MagicMock()
+    message.topic = "topic"
+    message.partition = 0
+    message.offset = 5
+    message.timestamp = 0
+    topic_partition = TopicPartition("topic", 0)
+
+    with pytest.raises(KafkaError):
+        await consumer_client._commit(message, topic_partition)
+    fake_consumer.commit.assert_awaited_once()

@@ -19,6 +19,9 @@ def make_seed_steps(
     async def fake_seed_base(session, filename, model) -> None:
         calls.append(f"base:{filename}")
 
+    async def fake_seed_products(session) -> None:
+        calls.append("products")
+
     async def fake_seed_profiles(session) -> None:
         calls.append("profiles")
 
@@ -28,6 +31,7 @@ def make_seed_steps(
     return {
         "_empty_db_check": fake_empty_check,
         "_seed_base": fake_seed_base,
+        "_seed_products": fake_seed_products,
         "_seed_profiles": fake_seed_profiles,
         "_seed_loans": fake_seed_loans,
     }
