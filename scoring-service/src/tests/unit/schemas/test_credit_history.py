@@ -102,15 +102,25 @@ def test_credit_history_rejects_extra_field(credit_history_factory) -> None:
 @pytest.mark.parametrize(
     "loan_id",
     [
-        pytest.param("", id="empty_loan_id"),
-        pytest.param("loan_79123456789_2024011512000", id="short_timestamp"),
-        pytest.param("loan_79123456789_202401151200001", id="long_timestamp"),
-        pytest.param("loan_7912345678_20240115120000", id="short_phone"),
+        pytest.param("", id="empty_string"),
+        pytest.param(
+            "loan_79123456789_2024011512000", id="timestamp_too_short"
+        ),
+        pytest.param(
+            "loan_79123456789_202401151200001", id="timestamp_too_long"
+        ),
+        pytest.param(
+            "loan_7912345678_20240115120000", id="phone_10_digits"
+        ),
         pytest.param(
             "loan_99123456789_20240115120000", id="phone_not_start_with_7"
         ),
-        pytest.param("79123456789_20240115120000", id="no_loan_prefix"),
-        pytest.param("loan-79123456789-20240115120000", id="wrong_devider"),
+        pytest.param(
+            "79123456789_20240115120000", id="missing_loan_prefix"
+        ),
+        pytest.param(
+            "loan-79123456789-20240115120000", id="invalid_separators"
+        ),
     ],
 )
 def test_credit_history_rejects_invalid_loan_id(

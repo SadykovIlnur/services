@@ -1,5 +1,12 @@
 # История изменений
 
+## 7. SHIFT-5066.2
+### Добавлено
+- Кэш-хранилище Redis
+- Тесты для клиента Redis
+### Изменено
+- Эндпоинт /api/products
+
 ## 6. SHIFT-4944
 ### Добавлено
 - config/, dependencies.py, lifespan, клиент data-service (для связи сервиса с локальным хранилищем data-service)
