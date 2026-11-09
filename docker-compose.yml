@@ -31,5 +31,18 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     ports:
       - "8085:8080"
-
-
+  
+  postgres:
+    image: postgres:17-alpine
+    container_name: data-service-db
+    environment:
+      POSTGRES_USER: shift_user
+      POSTGRES_PASSWORD: shift_password
+      POSTGRES_DB: data_service
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shift_user -d data_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

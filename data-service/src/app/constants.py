@@ -72,3 +72,20 @@ KAFKA_MESSAGE_VERSION: Final[int] = 1
 
 # Время sleep перед повторной обработкой сообщения после ошибки(в сек)
 TIMESLEEP = 1.0
+
+# Параметры в models
+
+# Максимальная длина поля phone
+PHONE_LENGTH = 11
+
+# Максимальная длина поля employment_type
+EMPLOYMENT_TYPE_LENGTH = 20
+
+# Максимальная длина поля loan_id
+LOAN_ID_LENGTH = 31
+
+# Максимальная длина поля product_name
+PRODUCT_NAME_LENGTH = 30
+
+# Максимальная длина поля status
+STATUS_LENGTH = 10

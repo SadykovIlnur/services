@@ -42,6 +42,18 @@ tasks:
     cmds:
       - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8000 --reload
 
+  migrate-data:
+    desc: "Применить миграции в data-service"
+    dir: "/data-service"
+    cmds:
+      - poetry run alembic upgrade head
+
+  run-data-migration:
+    desc: "Применить миграции + запуск data-service"
+    cmds:
+      - task: migrate-data
+      - task: run-data
+
   test-data:
     desc: "Запуск pytest в data-service"
     dir: "/data-service"
