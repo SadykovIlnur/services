@@ -17,7 +17,7 @@ from app.constants import (
 )
 from app.schemas.kafka_message import KafkaMessage
 from app.schemas.profile import Profile
-from app.storage.in_memory_storage import InMemoryStorage
+from app.services.kafka_event_service import KafkaEventService
 
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,9 @@ logger = logging.getLogger(__name__)
 class KafkaConsumerClient:
     """Асинхронный Kafka-consumer-клиент."""
 
-    def __init__(self, config: KafkaConfig, storage: InMemoryStorage) -> None:
+    def __init__(
+        self, config: KafkaConfig, storage: KafkaEventService
+    ) -> None:
         self._config = config
         self._storage = storage
         self._consumer: AIOKafkaConsumer | None = None

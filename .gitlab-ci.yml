@@ -72,6 +72,18 @@ tests:
   extends:
     - .poetry-base
   stage: tests
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: shift_user
+    POSTGRES_PASSWORD: shift_password
+    POSTGRES_DB: data_service
+    DB_NAME: data_service
+    DB_USER: shift_user
+    DB_PASSWORD: shift_password
+    DB_HOST: postgres
+    DB_PORT: "5432"
   script:
     - cd "$SERVICE"
     - poetry install --with dev --no-interaction --no-ansi

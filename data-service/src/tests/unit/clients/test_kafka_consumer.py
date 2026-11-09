@@ -6,7 +6,6 @@ from aiokafka.errors import KafkaConnectionError
 
 from app.clients.kafka_consumer import KafkaConsumerClient
 from app.constants import KAFKA_MESSAGE_VERSION, REPEATER_ACCEPTED
-from app.storage.in_memory_storage import InMemoryStorage
 from tests.constants import PHONE, VALID_LOAN_ID
 from tests.unit.clients.helpers import FakeConsumer, encode
 
@@ -213,61 +212,75 @@ class TestParseMessage:
 class TestProcessMessage:
     """Корректная работа метода _process_message."""
 
-    async def test_pioneer_accepted_creates_client(
+    async def test_pioneer_accepted_calls_storage(
         self,
         consumer_client: KafkaConsumerClient,
-        storage: InMemoryStorage,
+        kafka_event_service_mock: AsyncMock,
         kafka_message_factory,
         profile_factory,
     ) -> None:
-        """pioneer_accepted создаёт клиента и добавляет запись."""
+        """pioneer_accepted вызывает storage с profile и loan_entry."""
+        kafka_event_service_mock.make_kafka_message_event.return_value = True
         message = kafka_message_factory(profile=profile_factory())
 
         await consumer_client._process_message(encode(message))
-        client = await storage.get_profile(PHONE)
+        kafka_event_service_mock.make_kafka_message_event.assert_awaited_once()
+        kwargs = (
+            kafka_event_service_mock.make_kafka_message_event.await_args.kwargs
+        )
 
-        assert client is not None
-        assert client.history[0].loan_id == VALID_LOAN_ID
+        assert kwargs["phone"] == PHONE
+        assert kwargs["profile"] is not None
+        assert kwargs["loan_entry"].loan_id == VALID_LOAN_ID
 
     async def test_repeater_accepted_without_client(
         self,
         consumer_client: KafkaConsumerClient,
-        storage: InMemoryStorage,
+        kafka_event_service_mock: AsyncMock,
         kafka_message_factory,
     ) -> None:
-        """repeater_accepted без клиента в хранилище пропускается."""
+        """repeater_accepted без клиента. KeyError от storage пропускается."""
+        kafka_event_service_mock.make_kafka_message_event.side_effect = (
+            KeyError()
+        )
         message = kafka_message_factory(event=REPEATER_ACCEPTED, profile=None)
 
         await consumer_client._process_message(encode(message))
+        kafka_event_service_mock.make_kafka_message_event.assert_awaited_once()
+        kwargs = (
+            kafka_event_service_mock.make_kafka_message_event.await_args.kwargs
+        )
 
-        assert await storage.count_clients() == 0
+        assert kwargs["profile"] is None
 
-    async def test_invalid_message(
+    async def test_invalid_message_does_not_call_storage(
         self,
         consumer_client: KafkaConsumerClient,
-        storage: InMemoryStorage,
+        kafka_event_service_mock: AsyncMock,
     ) -> None:
-        """Невалидное сообщение не меняет хранилище и не падает."""
+        """Невалидное сообщение не доходит до storage."""
         await consumer_client._process_message(b"message")
 
-        assert await storage.count_clients() == 0
+        kafka_event_service_mock.make_kafka_message_event.assert_not_awaited()
 
-    async def test_duplicate_loan_id(
+    async def test_duplicate_loan_id_passed_through(
         self,
         consumer_client: KafkaConsumerClient,
-        storage: InMemoryStorage,
+        kafka_event_service_mock: AsyncMock,
         kafka_message_factory,
         profile_factory,
     ) -> None:
-        """Сообщение с повторным loan_id — идемпотентно."""
+        """Сообщение с повторным loan_id.
+        Storage возвращает False, consumer не падает."""
+        kafka_event_service_mock.make_kafka_message_event.return_value = False
         message = encode(kafka_message_factory(profile=profile_factory()))
 
         await consumer_client._process_message(message)
         await consumer_client._process_message(message)
-        client = await storage.get_profile(PHONE)
 
-        assert client is not None
-        assert len(client.history) == 1
+        assert (
+            kafka_event_service_mock.make_kafka_message_event.await_count == 2
+        )
 
 
 @pytest.mark.asyncio

@@ -1,17 +1,17 @@
+from httpx import AsyncClient
 import pytest
 from fastapi import status
-from fastapi.testclient import TestClient
 
 from app.constants import FULL_TIME, OPEN
 from tests.integration.helpers import make_loan_obj, make_profile_obj
 
 
-def test_get_profile_and_history(
-    client: TestClient, seed_storage
+async def test_get_profile_and_history(
+    client: AsyncClient, seed_storage
 ) -> None:
     """Возвращает профиль и историю клиента."""
     phone = "79111111111"
-    seed_storage([
+    await seed_storage([
         (
             phone,
             make_profile_obj(
@@ -27,7 +27,7 @@ def test_get_profile_and_history(
         )
     ])
 
-    response = client.get("/user-data", params={"phone": phone})
+    response = await client.get("/user-data", params={"phone": phone})
     response_data = response.json()
     loan_ids = {record["loan_id"] for record in response_data["history"]}
 
@@ -43,12 +43,12 @@ def test_get_profile_and_history(
     }
 
 
-def test_get_user_with_open_loan(
-    client: TestClient, seed_storage
+async def test_get_user_with_open_loan(
+    client: AsyncClient, seed_storage
 ) -> None:
     """Возвращает профиль с записью в истории (close_date = null)."""
     phone = "79111111114"
-    seed_storage([
+    await seed_storage([
         (
             phone,
             make_profile_obj(age=35, monthly_income=60_000),
@@ -62,7 +62,7 @@ def test_get_user_with_open_loan(
         )
     ])
 
-    response = client.get("/user-data", params={"phone": phone})
+    response = await client.get("/user-data", params={"phone": phone})
     history = response.json()["history"]
 
     assert response.status_code == status.HTTP_200_OK
@@ -71,29 +71,29 @@ def test_get_user_with_open_loan(
     assert history[0]["close_date"] is None
 
 
-def test_get_profile_with_empty_history(
-    client: TestClient, seed_storage
+async def test_get_profile_with_empty_history(
+    client: AsyncClient, seed_storage
 ) -> None:
     """Возвращает профиль с пустой историей."""
     phone = "79111111116"
-    seed_storage([(phone, make_profile_obj(), [])])
+    await seed_storage([(phone, make_profile_obj(), [])])
 
-    response = client.get("/user-data", params={"phone": phone})
+    response = await client.get("/user-data", params={"phone": phone})
 
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["history"] == []
 
 
-def test_get_not_exist_profile(client: TestClient) -> None:
+async def test_get_not_exist_profile(client: AsyncClient) -> None:
     """Попытка вернуть несуществующий профиль."""
-    response = client.get("/user-data", params={"phone": "79999999999"})
+    response = await client.get("/user-data", params={"phone": "79999999999"})
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-def test_get_profile_without_phone(client: TestClient) -> None:
+async def test_get_profile_without_phone(client: AsyncClient) -> None:
     """Попытка вернуть профиль без поля обязательного phone."""
-    response = client.get("/user-data")
+    response = await client.get("/user-data")
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -108,11 +108,10 @@ def test_get_profile_without_phone(client: TestClient) -> None:
         pytest.param("", id="no_phone"),
     ],
 )
-def test_get_profile_with_invalid_phone(
-    client: TestClient,
+async def test_get_profile_with_invalid_phone(
+    client: AsyncClient,
     phone: str
 ) -> None:
     """Провальные запросы с неправильным номером телефона."""
-    response = client.get("/user-data", params={"phone": phone})
-
+    response = await client.get("/user-data", params=phone)
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

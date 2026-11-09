@@ -16,8 +16,6 @@ class UserDataRequest(BaseModel):
     profile: Profile | None = None
     loan_entry: LoanRequestData | None = None
 
-    model_config = ConfigDict(extra="forbid")
-
     @model_validator(mode="after")
     def validate_empty_request(self) -> Self:
         if self.profile is None and self.loan_entry is None:

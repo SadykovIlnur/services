@@ -2,7 +2,7 @@ from fastapi import APIRouter, Query
 
 from app.constants import PHONE_PATTERN
 from app.schemas.user_data import UserDataResponse
-from app.storage.in_memory_storage import in_memory_storage
+from app.services.db_storage import db_storage
 
 
 router = APIRouter(prefix="/user-data", tags=["User Data"])
@@ -17,7 +17,7 @@ async def get_user_data(
     ),
 ) -> UserDataResponse:
     """Возвращает полные данные пользователя: профиль и историю займов."""
-    client_profile = await in_memory_storage.get_profile(phone)
+    client_profile = await db_storage.get_profile(phone)
     return UserDataResponse(
         phone=phone,
         profile=client_profile.profile,

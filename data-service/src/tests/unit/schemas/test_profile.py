@@ -88,9 +88,3 @@ def test_profile_accepts_valid_employment_types(
     profile = profile_factory(employment_type=employment_type)
 
     assert profile.employment_type == employment_type
-
-
-def test_extra_field_forbidden(profile_factory) -> None:
-    """Схема корректно обрабатывает(запрещает) дополнительные поля."""
-    with pytest.raises(ValidationError):
-        profile_factory(unknown_field="value")

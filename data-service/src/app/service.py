@@ -6,9 +6,9 @@ from fastapi import APIRouter, FastAPI
 from app.api.v1 import debug, get_user_data, put_user_data
 from app.clients.kafka_consumer import KafkaConsumerClient
 from app.config.config import load_config
+from app.db.seed_data import seed_data
 from app.db.session import db_dependency
-from app.storage.in_memory_storage import in_memory_storage
-from app.storage.initial_test_datas import init_test_storage
+from app.services.kafka_event_service import KafkaEventService
 
 
 data_service_router = APIRouter(prefix="")
@@ -20,20 +20,19 @@ data_service_router.include_router(debug.router)
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """
-    Загружает конфиг, заполняет локальное хранилище тестовыми данными,
-    создаёт Kafka-consumer.
+    Инициализирует движок БД, загружает конфиг,
+    заполняет БД тестовыми данными, создаёт Kafka-consumer.
     """
     config = load_config()
-    await init_test_storage(in_memory_storage)
-    kafka_consumer = KafkaConsumerClient(config.kafka, in_memory_storage)
+    db_dependency.init()
+    kafka_consumer = KafkaConsumerClient(
+        config.kafka, KafkaEventService(db_dependency.session_factory)
+    )
     try:
+        await seed_data()
         await kafka_consumer.start()
-    except Exception:
-        await kafka_consumer.stop()
-        raise
-    app.state.config = config
-    app.state.kafka_consumer = kafka_consumer
-    try:
+        app.state.config = config
+        app.state.kafka_consumer = kafka_consumer
         yield
     finally:
         await kafka_consumer.stop()
