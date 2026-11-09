@@ -34,10 +34,21 @@ class DataServiceConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class RedisConfig(BaseModel):
+    """Параметры подключения к Redis и настройки кэша."""
+
+    url: str
+    ttl: int = Field(..., ge=1, description="TTL (в сек.)")
+    timeout: float = Field(..., gt=0, description="Таймаут операций, (сек.)")
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class AppConfig(BaseModel):
     """Корневая конфигурация сервиса."""
 
     data_service: DataServiceConfig
+    redis: RedisConfig
 
     model_config = ConfigDict(extra="forbid")
 

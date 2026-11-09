@@ -35,6 +35,10 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
         app.state.config = config
         app.state.kafka_consumer = kafka_consumer
         yield
+    except Exception:
+        await kafka_consumer.stop()
+        await db_dependency.close()
+        raise
     finally:
         await kafka_consumer.stop()
         await db_dependency.close()

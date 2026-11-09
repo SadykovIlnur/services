@@ -29,19 +29,19 @@ tasks:
     dir: "/data-service"
     cmds:
       - poetry run alembic upgrade head
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8010 --reload
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8010
 
   run-scoring:
     desc: "Запуск scoring-service (порт 8020)"
     dir: "/scoring-service"
     cmds:
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8020 --reload
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8020
 
   run-flow:
     desc: "Запуск flow-selection-service (порт 8000)"
     dir: "/flow-selection-service"
     cmds:
-      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8000 --reload
+      - poetry run uvicorn app.service:app --host 127.0.0.1 --port 8000
 
   migrate-data:
     desc: "Применить миграции в data-service"

@@ -1,5 +1,3 @@
-import asyncio
-
 import pytest
 
 from app.services.db_storage import db_storage
@@ -8,7 +6,7 @@ from tests.constants import PHONE
 from tests.integration.helpers import (
     _make_loan,
     make_loan_obj,
-    make_profile_obj
+    make_profile_obj,
 )
 
 

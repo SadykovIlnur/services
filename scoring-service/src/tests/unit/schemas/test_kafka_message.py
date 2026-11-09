@@ -53,12 +53,12 @@ def test_kafka_message_rejects_invalid_event(kafka_message_factory) -> None:
 @pytest.mark.parametrize(
     "phone",
     [
-        "7123456789",     # 10 цифр
-        "712345678910",   # 12 цифр
-        "99123456789",    # первая цифра не 7
-        "7qwertyuiop",
-        "7 9123456789",
-        "",
+        pytest.param({"phone": "7123456789"}, id="10_digits"),
+        pytest.param({"phone": "712345678910"}, id="12_digits"),
+        pytest.param({"phone": "99123456789"}, id="first_digit_not_7"),
+        pytest.param({"phone": "7qwertyuiop"}, id="non_digits"),
+        pytest.param({"phone": ""}, id="no_phone"),
+        pytest.param({}, id="missing_field"),
     ],
 )
 def test_kafka_message_rejects_invalid_phone_data(
