@@ -1,9 +1,12 @@
+from datetime import date
 from typing import Any
 
 from app.constants import CLOSED, FULL_TIME, PRIME_CREDIT
 from app.schemas.loan_history import LoanHistory
 from app.schemas.profile import Profile
 from tests.constants import VALID_LOAN_ID
+
+_DICT_DATE_FIELDS = ("issue_date", "close_date")
 
 
 def make_profile(**overrides: Any) -> dict[str, Any]:
@@ -75,3 +78,12 @@ def make_loan_obj(
     return LoanHistory.model_validate(
         make_loan_entry(loan_id, **overrides)
     )
+
+
+def _make_loan(loan_id: str, **overrides: Any) -> LoanHistory:
+    data = make_loan_entry(loan_id, **overrides)
+    for field in _DICT_DATE_FIELDS:
+        value = data.get(field)
+        if isinstance(value, str):
+            data[field] = date.fromisoformat(value)
+    return LoanHistory(**data)

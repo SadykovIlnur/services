@@ -1,6 +1,7 @@
 import asyncio
 import csv
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 import re
 
@@ -95,13 +96,28 @@ async def _empty_db_check(session: AsyncSession) -> bool:
 async def _seed_base(
     session: AsyncSession,
     filename: str,
-    model: type[EmploymentType | LoanStatus | Product],
+    model: type[EmploymentType | LoanStatus],
 ) -> None:
     for row in _read_csv(filename):
         await session.merge(
             model(
                 id=int(row["id"]),
                 name=row["name"],
+            )
+        )
+
+
+async def _seed_products(session: AsyncSession) -> None:
+    """Заполняет таблицу products."""
+    for row in _read_csv("product.csv"):
+        await session.merge(
+            Product(
+                id=int(row["id"]),
+                name=row["name"],
+                max_amount=int(row["max_amount"]),
+                term_days=int(row["term_days"]),
+                interest_rate_daily=Decimal(row["interest_rate_daily"]),
+                flow_type=row["flow_type"],
             )
         )
 
@@ -148,7 +164,7 @@ async def seed_data() -> None:
             return
         await _seed_base(session, "employment_type.csv", EmploymentType)
         await _seed_base(session, "loan_status.csv", LoanStatus)
-        await _seed_base(session, "product.csv", Product)
+        await _seed_products(session)
         await _seed_profiles(session)
         await _seed_loans(session)
         await session.commit()

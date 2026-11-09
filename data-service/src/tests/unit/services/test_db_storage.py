@@ -3,9 +3,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException, status
 
-from app.constants import CLOSED, OPEN
 from app.schemas.loan_history import LoanRequestData
-from tests.constants import PHONE, VALID_LOAN_ID
+from tests.constants import PHONE
 
 
 class TestGetProfile:

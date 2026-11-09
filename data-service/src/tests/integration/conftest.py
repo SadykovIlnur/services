@@ -17,17 +17,18 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 from app.config.settings import settings
-from app.db import session as session_module
+from app.db.session import db_dependency
 from app.db.seed_data import seed_data
 from app.models.employment_type import EmploymentType
 from app.models.loan import Loan
 from app.models.loan_status import LoanStatus
 from app.models.profile import Profile as ProfileModel
-from app.service import app
-from app.services.mappers import date_to_datetime
-from app.services.profile_services import _get_id_by_name, _get_product_id
 from app.schemas.loan_history import LoanHistory
 from app.schemas.profile import Profile
+from app.service import app
+from app.services.kafka_event_service import KafkaEventService
+from app.services.mappers import date_to_datetime
+from app.services.profile_services import _get_id_by_name, _get_product_id
 from tests.constants import TEST_DB_NAME
 
 
@@ -91,8 +92,8 @@ def _null_pool_engine() -> Generator[None, None, None]:
         autoflush=False,
     )
 
-    session_module.db_dependency._engine = engine
-    session_module.db_dependency._session_factory = session_factory
+    db_dependency._engine = engine
+    db_dependency._session_factory = session_factory
     asyncio.run(_reset_all_tables(engine))
     asyncio.run(seed_data())
     yield
@@ -112,7 +113,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
 
 async def _reset_database() -> None:
     """Очищает транзакционные таблицы."""
-    async with session_module.db_dependency.session_factory() as session:
+    async with db_dependency.session_factory() as session:
         await session.execute(_TRUNCATE_TABLES)
         await session.commit()
 
@@ -132,7 +133,7 @@ async def _reset_all_tables(engine: AsyncEngine) -> None:
 
 
 async def _seed_async(records: list[SeedRecord]) -> None:
-    async with session_module.db_dependency.session_factory() as session:
+    async with db_dependency.session_factory() as session:
         for phone, profile, history in records:
             session.add(ProfileModel(
                 phone=phone,
@@ -169,3 +170,9 @@ async def seed_storage() -> Callable[[list[SeedRecord]], Awaitable[None]]:
     async def _seed(records: list[SeedRecord]) -> None:
         await _seed_async(records)
     return _seed
+
+
+@pytest.fixture
+def kafka_event_service() -> KafkaEventService:
+    """Сервис событий с актуальной фабрикой."""
+    return KafkaEventService(db_dependency.session_factory)

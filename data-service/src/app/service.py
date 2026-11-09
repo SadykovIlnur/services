@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api.v1 import debug, get_user_data, put_user_data
+from app.api.v1 import debug, get_user_data, products, put_user_data
 from app.clients.kafka_consumer import KafkaConsumerClient
 from app.config.config import load_config
 from app.db.seed_data import seed_data
@@ -14,6 +14,7 @@ from app.services.kafka_event_service import KafkaEventService
 data_service_router = APIRouter(prefix="")
 data_service_router.include_router(get_user_data.router)
 data_service_router.include_router(put_user_data.router)
+data_service_router.include_router(products.router)
 data_service_router.include_router(debug.router)
 
 

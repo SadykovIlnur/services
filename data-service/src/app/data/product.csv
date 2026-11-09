@@ -1,7 +1,7 @@
-id,name
-1,MicroLoan
-2,QuickMoney
-3,ConsumerLoan
-4,LoyaltyLoan
-5,AdvantagePlus
-6,PrimeCredit
+id,name,max_amount,term_days,interest_rate_daily,flow_type
+1,MicroLoan,3000,30,2.0,pioneer
+2,QuickMoney,15000,15,2.5,pioneer
+3,ConsumerLoan,50000,90,1.5,pioneer
+4,LoyaltyLoan,50000,60,1.8,repeater
+5,AdvantagePlus,120000,90,1.6,repeater
+6,PrimeCredit,240000,120,1.4,repeater

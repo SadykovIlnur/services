@@ -3,8 +3,30 @@
 Просмотр записей в памяти.
 ---------------------------------------------------
 ###
-GET http://127.0.0.1:8010/user-data/_debug/profiles
+GET http://127.0.0.1:8010/_debug/profiles
 Content-Type: application/json
+
+
+
+### GET-запросы (кредитные продукты)
+---------------------------------------------------
+
+###
+GET http://127.0.0.1:8010/api/products
+Content-Type: application/json
+
+###
+GET http://127.0.0.1:8010/api/products?flow_type=pioneer
+Content-Type: application/json
+
+###
+GET http://127.0.0.1:8010/api/products?flow_type=repeater
+Content-Type: application/json
+
+###
+GET http://127.0.0.1:8010/api/products?flow_type=flow_type
+Content-Type: application/json
+
 
 
 ###
@@ -12,7 +34,7 @@ Content-Type: application/json
 ---------------------------------------------------
 
 
-### GET-запросы
+### GET-запросы (получение данных о пользователе)
 
 ###
 GET http://127.0.0.1:8010/user-data?phone=79111111111

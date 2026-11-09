@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -12,9 +13,10 @@ from app.constants import (
     PRIME_CREDIT
 )
 from app.db.session import DBDependency
-from app.schemas.loan_history import LoanHistory
-from app.schemas.profile import Profile
 from app.schemas.kafka_message import KafkaMessage
+from app.schemas.loan_history import LoanHistory
+from app.schemas.product import ProductResponse
+from app.schemas.profile import Profile
 from app.services.db_storage import DBStorage
 from app.services.kafka_event_service import KafkaEventService
 from tests.constants import PHONE, VALID_LOAN_ID
@@ -116,6 +118,21 @@ def loan_history_model_factory():
         for name, value in defaults.items():
             setattr(model, name, value)
         return model
+    return create
+
+
+@pytest.fixture
+def credit_product_factory():
+    """Фикстура-фабрика для создания объектов CreditProduct."""
+    def create(**overrides: Any):
+        credit_product: dict[str, Any] = {
+            "name": PRIME_CREDIT,
+            "max_amount": 30_000,
+            "term_days": 30,
+            "interest_rate_daily": Decimal("2.0"),
+        }
+        credit_product.update(overrides)
+        return ProductResponse(**credit_product)
     return create
 
 

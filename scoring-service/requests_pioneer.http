@@ -5,7 +5,7 @@
 Просмотр записей в памяти data-service.
 ---------------------------------------------------
 ###
-GET http://127.0.0.1:8010/user-data/_debug/profiles
+GET http://127.0.0.1:8010/_debug/profiles
 Content-Type: application/json
 
 
