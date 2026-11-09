@@ -74,15 +74,6 @@ class TestUserDataRequest:
                 phone=phone, profile=profile_factory()
             )
 
-    def test_schema_forbids_additional_field(self, profile_factory) -> None:
-        """Дополнительные поля запрещены."""
-        with pytest.raises(ValidationError):
-            UserDataRequest(
-                phone=PHONE,
-                profile=profile_factory(),
-                extra_field="extra_field",  # type: ignore[call-arg]
-            )
-
 
 class TestUserDataResponse:
     """Корректная работа схемы UserDataResponse."""

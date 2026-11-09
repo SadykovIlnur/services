@@ -38,8 +38,6 @@ class LoanBase(BaseModel):
     )
     close_date: date | None = None
 
-    model_config = ConfigDict(extra="forbid")
-
 
 class LoanHistory(LoanBase):
     """Полная запись займа: хранится в storage, отдаётся в ответе."""
@@ -49,6 +47,8 @@ class LoanHistory(LoanBase):
     issue_date: date = Field(..., description="Дата выдачи.")
     term_days: int = Field(..., ge=0, description="Срок выдачи (в днях).")
     status: CreditStatus
+
+    model_config = ConfigDict(extra="forbid")
 
     @model_validator(mode="after")
     def validate_close_date(self) -> Self:

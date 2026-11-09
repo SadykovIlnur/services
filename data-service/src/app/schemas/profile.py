@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.constants import (
     SCHEMAS_MAX_AGE,
@@ -24,5 +24,3 @@ class Profile(BaseModel):
     )
     employment_type: EmploymentType
     has_property: bool
-
-    model_config = ConfigDict(extra="forbid")

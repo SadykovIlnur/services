@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Response, status
 
 from app.schemas.user_data import UserDataRequest
-from app.storage.in_memory_storage import in_memory_storage
+from app.services.db_storage import db_storage
 
 
 router = APIRouter(prefix="/user-data", tags=["User Data"])
@@ -25,7 +25,7 @@ async def put_user_data(request_data: UserDataRequest) -> Response:
     - loan_entry с существующим `loan_id` — обновляет переданные поля;
     Возможна комбинация действий.
     """
-    created_new_profile = await in_memory_storage.upsert_user_data(
+    created_new_profile = await db_storage.upsert_user_data(
         phone=request_data.phone,
         profile=request_data.profile,
         loan_entry=request_data.loan_entry,

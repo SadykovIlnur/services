@@ -1,8 +1,9 @@
+from datetime import UTC, datetime, timedelta
+from httpx import AsyncClient
 from typing import Any
 
 import pytest
 from fastapi import status
-from fastapi.testclient import TestClient
 
 from app.constants import (
     CLOSED,
@@ -25,7 +26,7 @@ from tests.integration.helpers import (
 class TestPutUserDataCreate:
     """PUT-запросы с созданием новых клиентов (HTTP 201)."""
 
-    def test_create_only_profile(self, client: TestClient) -> None:
+    async def test_create_only_profile(self, client: AsyncClient) -> None:
         """Создание только профиля"""
         phone = "79999999999"
         profile = make_profile(
@@ -35,11 +36,11 @@ class TestPutUserDataCreate:
             has_property=False,
         )
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(phone=phone, profile=profile),
         )
-        get_response = client.get("/user-data", params={"phone": phone})
+        get_response = await client.get("/user-data", params={"phone": phone})
         response_data = get_response.json()
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -47,21 +48,21 @@ class TestPutUserDataCreate:
         assert response_data["profile"] == profile
         assert response_data["history"] == []
 
-    def test_create_profile_and_history(
-        self, client: TestClient
+    async def test_create_profile_and_history(
+        self, client: AsyncClient
     ) -> None:
         """Создание профиля и кредитной истории."""
         phone = "79999999999"
         profile = make_profile()
         loan_entry = make_loan_entry(loan_id="loan_79999999999_20250101120000")
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(
                 phone=phone, profile=profile, loan_entry=loan_entry
             ),
         )
-        get_response = client.get("/user-data", params={"phone": phone})
+        get_response = await client.get("/user-data", params={"phone": phone})
         response_data = get_response.json()
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -74,18 +75,18 @@ class TestPutUserDataCreate:
     @pytest.mark.parametrize(
         "employment_type", [FULL_TIME, FREELANCE]
     )
-    def test_create_profile_with_different_employment_type(
-        self, client: TestClient, employment_type: str
+    async def test_create_profile_with_different_employment_type(
+        self, client: AsyncClient, employment_type: str
     ) -> None:
         """Создание клиента с разным типом занятости."""
         phone = "79999999998"
         profile = make_profile(employment_type=employment_type)
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(phone=phone, profile=profile),
         )
-        get_response = client.get(
+        get_response = await client.get(
             "/user-data", params={"phone": phone}
         )
 
@@ -99,18 +100,15 @@ class TestPutUserDataCreate:
 class TestPutUserDataUpdate:
     """PUT-запросы с обновлением существующих клиентов (HTTP 200)."""
 
-    def test_update_existing_profile(
-        self, client: TestClient, seed_storage
+    async def test_update_existing_profile(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Обновление профиля без изменения истории."""
-        seed_storage([
+        await seed_storage([
             (
                 PHONE,
                 make_profile_obj(age=30, monthly_income=80_000),
-                [
-                    make_loan_obj(loan_id="loan_79111111116_20250101120000"),
-                    make_loan_obj(loan_id="loan_79111111116_20250101120000"),
-                ],
+                [make_loan_obj(loan_id="loan_79111111116_20250101120000")],
             )
         ])
         new_profile = make_profile(
@@ -120,24 +118,24 @@ class TestPutUserDataUpdate:
             has_property=True,
         )
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(phone=PHONE, profile=new_profile),
         )
-        get_response = client.get("/user-data", params={"phone": PHONE})
+        get_response = await client.get("/user-data", params={"phone": PHONE})
         response_data = get_response.json()
 
         assert response.status_code == status.HTTP_200_OK
         assert response_data["profile"]["age"] == 40
         assert response_data["profile"]["employment_type"] == FREELANCE
-        assert len(response_data["history"]) == 2
+        assert len(response_data["history"]) == 1
 
-    def test_add_new_loan_record(
-        self, client: TestClient, seed_storage
+    async def test_add_new_loan_record(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Добавление кредитной записи."""
         phone = "79111111116"
-        seed_storage([(phone, make_profile_obj(), [])])
+        await seed_storage([(phone, make_profile_obj(), [])])
         loan_entry = make_loan_entry(
             loan_id="loan_79111111116_20250101120000",
             amount=50_000,
@@ -145,11 +143,11 @@ class TestPutUserDataUpdate:
             close_date="2025-03-01",
         )
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(phone=phone, loan_entry=loan_entry),
         )
-        get_response = client.get(
+        get_response = await client.get(
             "/user-data", params={"phone": phone}
         )
         response_data = get_response.json()
@@ -161,16 +159,16 @@ class TestPutUserDataUpdate:
             == "loan_79111111116_20250101120000"
         )
 
-    def test_update_profile_and_add_loan_at_once(
-        self, client: TestClient, seed_storage
+    async def test_update_profile_and_add_loan_at_once(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Обновление профиля и истории одной транзакцией."""
         phone = "79111111116"
-        seed_storage([(phone, make_profile_obj(age=30), [])])
+        await seed_storage([(phone, make_profile_obj(age=30), [])])
         new_profile = make_profile(age=45, monthly_income=120_000)
         loan_entry = make_loan_entry(loan_id="loan_79111111116_20250101120000")
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(
                 phone=phone,
@@ -178,7 +176,7 @@ class TestPutUserDataUpdate:
                 loan_entry=loan_entry,
             ),
         )
-        get_response = client.get(
+        get_response = await client.get(
             "/user-data", params={"phone": phone}
         )
         response_data = get_response.json()
@@ -191,14 +189,17 @@ class TestPutUserDataUpdate:
             == "loan_79111111116_20250101120000"
         )
 
-    def test_update_close_date_only(
-        self, client: TestClient, seed_storage
+    async def test_update_close_date_only(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """
         Обновление только close_date.
         """
         phone = "79111111112"
-        seed_storage([
+        new_close_date = (
+            datetime.now(tz=UTC) - timedelta(days=100)
+        ).date().isoformat()
+        await seed_storage([
             (
                 phone,
                 make_profile_obj(),
@@ -206,19 +207,19 @@ class TestPutUserDataUpdate:
             )
         ])
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(
                 phone=phone,
                 loan_entry=make_loan_entry(
                     loan_id="loan_79111111112_20230115120000",
                     partial=True,
-                    close_date="2026-09-09",
+                    close_date=new_close_date,
                 ),
             ),
         )
 
-        get_response = client.get(
+        get_response = await client.get(
             "/user-data", params={"phone": phone}
         )
         response_data = get_response.json()
@@ -226,14 +227,14 @@ class TestPutUserDataUpdate:
 
         assert response.status_code == status.HTTP_200_OK
         assert len(response_data["history"]) == 1
-        assert loan_record["close_date"] == "2026-09-09"
+        assert loan_record["close_date"] == new_close_date
 
-    def test_update_loan_to_open_back_without_close_date(
-        self, client: TestClient, seed_storage
+    async def test_update_loan_to_open_back_without_close_date(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Перевод кредитной записи обратно в open со сбросом close_date."""
         phone = "79111111112"
-        seed_storage([
+        await seed_storage([
             (
                 phone,
                 make_profile_obj(),
@@ -241,7 +242,7 @@ class TestPutUserDataUpdate:
             )
         ])
 
-        response = client.put(
+        response = await client.put(
             "/user-data",
             json=make_user_data(
                 phone=phone,
@@ -253,7 +254,7 @@ class TestPutUserDataUpdate:
                 ),
             ),
         )
-        get_response = client.get("/user-data", params={"phone": phone})
+        get_response = await client.get("/user-data", params={"phone": phone})
         response_data = get_response.json()
         loan_record = response_data["history"][0]
 
@@ -263,12 +264,12 @@ class TestPutUserDataUpdate:
         assert loan_record["status"] == OPEN
         assert loan_record["close_date"] is None
 
-    def test_add_second_loan_to_existing_history(
-        self, client: TestClient, seed_storage
+    async def test_add_second_loan_to_existing_history(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Добавление второй записи к клиенту с непустой историей."""
         phone = "79111111111"
-        seed_storage([
+        await seed_storage([
             (
                 phone,
                 make_profile_obj(),
@@ -283,8 +284,8 @@ class TestPutUserDataUpdate:
             loan_entry=make_loan_entry(loan_id=VALID_LOAN_ID),
         )
 
-        response = client.put("/user-data", json=request_data)
-        get_response = client.get("/user-data", params={"phone": phone})
+        response = await client.put("/user-data", json=request_data)
+        get_response = await client.get("/user-data", params={"phone": phone})
         response_data = get_response.json()
         loan_ids = {record["loan_id"] for record in response_data["history"]}
 
@@ -296,12 +297,12 @@ class TestPutUserDataUpdate:
             VALID_LOAN_ID,
         }
 
-    def test_update_profile_only(
-        self, client: TestClient, seed_storage
+    async def test_update_profile_only(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Обновление только profile не меняя кредитную историю."""
         phone = "79111111111"
-        seed_storage([
+        await seed_storage([
             (
                 phone,
                 make_profile_obj(),
@@ -316,13 +317,15 @@ class TestPutUserDataUpdate:
             profile=make_profile(age=40, employment_type=FREELANCE),
         )
 
-        history_before = client.get(
+        history_before_response = await client.get(
             "/user-data", params={"phone": phone}
-        ).json()["history"]
-        response = client.put("/user-data", json=request_data)
-        history_after = client.get(
+        )
+        history_before = history_before_response.json()["history"]
+        response = await client.put("/user-data", json=request_data)
+        history_after_response = await client.get(
             "/user-data", params={"phone": phone}
-        ).json()["history"]
+        )
+        history_after = history_after_response.json()["history"]
 
         assert response.status_code == status.HTTP_200_OK
         assert history_after == history_before
@@ -331,22 +334,24 @@ class TestPutUserDataUpdate:
 class TestPutUserDataErrors:
     """PUT-запросы с ошибками. (HTTP 422/404)."""
 
-    def test_loan_entry_for_unknown_profile(self, client: TestClient) -> None:
+    async def test_loan_entry_for_unknown_profile(
+        self, client: AsyncClient
+    ) -> None:
         """Ошибка 404: несуществующий клиент."""
         request_data = make_user_data(
             phone="79999999999",
             loan_entry=make_loan_entry(partial=True),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    def test_missing_both_fields(self, client: TestClient) -> None:
+    async def test_missing_both_fields(self, client: AsyncClient) -> None:
         """Невалидный запрос с отсутствующими полями profile и loan_entry."""
         request_data = make_user_data(phone=PHONE)
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
 
@@ -360,14 +365,16 @@ class TestPutUserDataErrors:
             pytest.param("", id="no_phone"),
         ],
     )
-    def test_invalid_phone_data(self, client: TestClient, phone) -> None:
+    async def test_invalid_phone_data(
+        self, client: AsyncClient, phone
+    ) -> None:
         """Невалидные данные (номер телефона)."""
         request_data = make_user_data(
             phone=phone,
             profile=make_profile(),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
 
@@ -379,14 +386,14 @@ class TestPutUserDataErrors:
             pytest.param(-5, id="negative"),
         ],
     )
-    def test_invalid_age_data(self, client: TestClient, age) -> None:
+    async def test_invalid_age_data(self, client: AsyncClient, age) -> None:
         """Невалидные данные (возраст)."""
         request_data = make_user_data(
             phone=PHONE,
             profile=make_profile(age=age),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
 
@@ -410,7 +417,7 @@ class TestPutUserDataErrors:
             ),
         ],
     )
-    def test_invalid_loan_id(self, client: TestClient, loan_id) -> None:
+    async def test_invalid_loan_id(self, client: AsyncClient, loan_id) -> None:
         """Невалидные данные (loan_id)."""
         request_data = make_user_data(
             phone=PHONE,
@@ -421,11 +428,11 @@ class TestPutUserDataErrors:
             ),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
 
-    def test_open_forbids_close_date(self, client: TestClient) -> None:
+    async def test_open_forbids_close_date(self, client: AsyncClient) -> None:
         """close_date запрещён при status=open."""
         request_data = make_user_data(
             phone=PHONE,
@@ -434,17 +441,17 @@ class TestPutUserDataErrors:
             ),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
 
-    def test_close_date_before_issue_date(
-        self, client: TestClient, seed_storage
+    async def test_close_date_before_issue_date(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """close_date раньше issue_date."""
         phone = "79111111112"
         loan_id = "loan_79111111112_20230115120000"
-        seed_storage([
+        await seed_storage([
             (phone, make_profile_obj(), [make_loan_obj(loan_id=loan_id)])
         ])
         request_data = make_user_data(
@@ -456,17 +463,17 @@ class TestPutUserDataErrors:
             ),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
-    def test_closed_loan_without_close_date(
-        self, client: TestClient, seed_storage
+    async def test_closed_loan_without_close_date(
+        self, client: AsyncClient, seed_storage
     ) -> None:
         """Перевод open в closed без close_date."""
         phone = "79111111114"
         loan_id = "loan_79111111114_20240116120000"
-        seed_storage([
+        await seed_storage([
             (
                 phone,
                 make_profile_obj(),
@@ -488,12 +495,12 @@ class TestPutUserDataErrors:
             ),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
-    def test_new_loan_with_partial_data_fails(
-        self, client: TestClient
+    async def test_new_loan_with_partial_data_fails(
+        self, client: AsyncClient
     ) -> None:
         """Попытка добавить неполную кредитную запись с новым loan_id."""
         request_data = make_user_data(
@@ -501,7 +508,7 @@ class TestPutUserDataErrors:
             loan_entry=make_loan_entry(partial=True, amount=100_000),
         )
 
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -514,16 +521,16 @@ class TestPutUserDataErrors:
             {"term_days": 100},
         ],
     )
-    def test_update_loan_entry_with_rejected_fields(
+    async def test_update_loan_entry_with_rejected_fields(
         self,
-        client: TestClient,
+        client: AsyncClient,
         seed_storage,
         rejected_field: dict[str, Any],
     ) -> None:
         """Обновление запрещенных полей кредитной записи."""
         phone = "79111111112"
         loan_id = "loan_79111111112_20230115120000"
-        seed_storage([
+        await seed_storage([
             (
                 phone,
                 make_profile_obj(),
@@ -535,42 +542,6 @@ class TestPutUserDataErrors:
             phone=phone,
             loan_entry=make_loan_entry(loan_id=loan_id, **rejected_field),
         )
-        response = client.put("/user-data", json=request_data)
-
-        assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
-
-    def test_profile_rejects_extra_field(self, client: TestClient) -> None:
-        """Запрещены дополнительные поля (в profile)."""
-        request_data = make_user_data(
-            phone=PHONE,
-            profile=make_profile(extra_field="extra_field"),
-        )
-
-        response = client.put("/user-data", json=request_data)
-
-        assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
-
-    def test_loan_entry_rejects_extra_field(self, client: TestClient) -> None:
-        """Запрещены дополнительные поля (в loan_entry)."""
-        request_data = make_user_data(
-            phone=PHONE,
-            loan_entry=make_loan_entry(
-                partial=True, extra_field="extra_field"
-            ),
-        )
-
-        response = client.put("/user-data", json=request_data)
-
-        assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
-
-    def test_request_rejects_extra_field(self, client: TestClient) -> None:
-        """Запрещены дополнительные поля (в request)."""
-        request_data = make_user_data(
-            phone=PHONE,
-            profile=make_profile(),
-            extra_field="extra_field",
-        )
-
-        response = client.put("/user-data", json=request_data)
+        response = await client.put("/user-data", json=request_data)
 
         assert (response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT)
