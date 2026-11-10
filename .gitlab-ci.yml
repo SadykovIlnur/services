@@ -1,4 +1,5 @@
 stages:
+  - build
   - checks
   - tests
 
@@ -9,9 +10,74 @@ variables:
   POETRY_VIRTUALENVS_CREATE: "false"
   SERVICES: "flow-selection-service scoring-service data-service"
 
+.docker-build:
+  stage: build
+  image:
+    name: moby/buildkit:v0.34.1-rootless
+    entrypoint: [""]
+  tags:
+    - build
+  variables:
+    SERVICE_NAME: ""
+    SERVICE_PATH: ""
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+  before_script:
+    - mkdir -p ~/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
+  script:
+    - export IMAGE="$CI_REGISTRY_IMAGE/$SERVICE_NAME"
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context="$SERVICE_PATH" \
+        --local dockerfile="$SERVICE_PATH" \
+        --output type=image,name="$IMAGE:$CI_COMMIT_SHA",push=true \
+        --output type=image,name="$IMAGE:$CI_COMMIT_REF_SLUG",push=true
+
+build-data-service:
+  extends: .docker-build
+  variables:
+    SERVICE_NAME: data-service
+    SERVICE_PATH: data-service
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - data-service/**/*
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - data-service/**/*
+
+build-flow-selection-service:
+  extends: .docker-build
+  variables:
+    SERVICE_NAME: flow-selection-service
+    SERVICE_PATH: flow-selection-service
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - flow-selection-service/**/*
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - flow-selection-service/**/*
+
+build-scoring-service:
+  extends: .docker-build
+  variables:
+    SERVICE_NAME: scoring-service
+    SERVICE_PATH: scoring-service
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - scoring-service/**/*
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - scoring-service/**/*
+
 .run-rules:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
     - if: $CI_COMMIT_BRANCH
 
 .ruff-base:

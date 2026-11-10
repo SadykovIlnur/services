@@ -38,7 +38,7 @@ API-сервис, который определяет тип клиента по
 
 ## Запуск проекта
 
-См. в файле services/CONTRIBUTING.md.
+См. в файле CONTRIBUTING.md.
 
 
 ## Примеры запросов
@@ -150,6 +150,7 @@ POST .../api/products
 - Redis
 - Poetry
 - Uvicorn
+- Docker
 - pytest
 
 

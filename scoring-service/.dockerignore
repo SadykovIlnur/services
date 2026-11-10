@@ -13,6 +13,7 @@ env.bak/
 venv.bak/
 .env.example
 __pycache__
+**/__pycache__
 
 # mypy
 .mypy_cache/
@@ -70,4 +71,6 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-requests.http
+requests_pioneer.http
+requests_repeater.http
+CHANGELOG.md

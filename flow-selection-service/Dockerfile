@@ -2,7 +2,7 @@ FROM python:3.12-slim-bookworm AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
-    POETRY_VERSION=2.1.3 \
+    POETRY_VERSION=2.4.1 \
     POETRY_VIRTUALENVS_IN_PROJECT=true \
     POETRY_NO_INTERACTION=1 \
     POETRY_CACHE_DIR=/tmp/poetry-cache
@@ -15,10 +15,6 @@ COPY pyproject.toml poetry.lock ./
 
 RUN poetry install --only main --no-root --no-ansi \
     && rm -rf "${POETRY_CACHE_DIR}"
-
-COPY src ./src
-
-RUN poetry install --only-root --no-ansi
 
 
 FROM python:3.12-slim-bookworm
@@ -36,7 +32,7 @@ RUN groupadd --gid 1000 app \
         --shell /usr/sbin/nologin app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
-COPY --from=builder --chown=app:app /app/src /app/src
+COPY --chown=app:app src ./src
 
 USER app
 
