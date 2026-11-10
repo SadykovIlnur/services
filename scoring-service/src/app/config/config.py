@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import yaml
 
 
-type Environment = Literal["dev", "test"]
+type Environment = Literal["dev", "test", "prod"]
 
 DEFAULT_ENV: Final[Environment] = "dev"
 
@@ -55,7 +55,7 @@ class AppConfig(BaseModel):
 def _resolve_env() -> Environment:
     """Определяет окружение из переменной окружения ``APP_ENV``."""
     raw_env = os.getenv(ENV_VARIABLE, DEFAULT_ENV)
-    if raw_env not in ("dev", "test"):
+    if raw_env not in ("dev", "test", "prod"):
         raise ValueError(
             f"Недопустимое значение {ENV_VARIABLE}. "
             "Выбери из: dev, test, prod."

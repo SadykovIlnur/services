@@ -1,0 +1,9 @@
+data_service:
+  base_url: "http://data-service:8010"
+  timeout: 5
+  retries:
+    max_attempts: 2
+    delay: 1
+kafka:
+  bootstrap_servers: "kafka:29092"
+  topic: "scoring_results"
