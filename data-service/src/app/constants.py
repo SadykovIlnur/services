@@ -101,3 +101,10 @@ STATUS_LENGTH = 10
 
 # Максимальная длина поля flow_type
 FLOW_TYPE_LENGTH = 10
+
+# Переменные для config
+type Environment = Literal["dev", "test", "prod"]
+
+DEFAULT_ENV: Final[Environment] = "dev"
+
+ENV_VARIABLE: Final[str] = "APP_ENV"

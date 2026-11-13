@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: data-service-config-sadykov-ii
+  namespace: test
+  labels:
+    student: sadykov-ii
+    app: data-service
+data:
+  KAFKA__BOOTSTRAP_SERVERS: "infra-kafka.infra.svc.cluster.local:9092"
+  KAFKA__TOPIC: "sadykov-ii_scoring_results"
+  KAFKA__GROUP_ID: "data-service-sadykov-ii"
+  DB_NAME: "asadykov"
+  DB_HOST: "postgres-service.infra.svc.cluster.local"
+  DB_PORT: "5432"
+  DB_ECHO: "False"
+  APP_ENV: "prod"

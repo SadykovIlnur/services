@@ -1,13 +1,7 @@
 import pytest
 
-from app.config.config import (
-    AppConfig,
-    CONFIG_PATH,
-    DEFAULT_ENV,
-    ENV_VARIABLE,
-    KafkaConfig,
-    load_config
-)
+from app.config.config import AppConfig, CONFIG_PATH, KafkaConfig, load_config
+from app.constants import DEFAULT_ENV, ENV_VARIABLE
 
 
 def test_loads_dev_config(monkeypatch: pytest.MonkeyPatch) -> None:

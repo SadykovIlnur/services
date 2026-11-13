@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: flow-selection-service-sadykov-ii
+  namespace: test
+  labels:
+    student: sadykov-ii
+    app: flow-selection-service
+spec:
+  selector:
+    app: flow-selection-service
+    instance: sadykov-ii
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

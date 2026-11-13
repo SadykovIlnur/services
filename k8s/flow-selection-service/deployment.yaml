@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flow-selection-service-sadykov-ii
+  namespace: test
+  labels:
+    student: sadykov-ii
+    app: flow-selection-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flow-selection-service
+      instance: sadykov-ii
+  template:
+    metadata:
+      labels:
+        student: sadykov-ii
+        app: flow-selection-service
+        instance: sadykov-ii
+    spec:
+      imagePullSecrets:
+        - name: gitlab-regcred-sadykov
+      containers:
+        - name: flow-selection-service
+          image: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/flow-selection-service:shift-5236
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: flow-selection-service-config-sadykov-ii
+            - secretRef:
+                name: redis-credentials-sadykov-ii
+          readinessProbe:
+            httpGet:
+              path: /flow-selection/health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /flow-selection/health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "300m"

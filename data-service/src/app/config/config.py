@@ -1,16 +1,17 @@
 import os
 from pathlib import Path
-from typing import Final, Literal, cast
+from typing import Final, cast
 
 from pydantic import BaseModel, ConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 import yaml
 
+from app.constants import DEFAULT_ENV, ENV_VARIABLE, Environment
 
-type Environment = Literal["dev", "test", "prod"]
-
-DEFAULT_ENV: Final[Environment] = "dev"
-
-ENV_VARIABLE: Final[str] = "APP_ENV"
 
 CONFIG_PATH: Final[Path] = Path(__file__).resolve().parent
 
@@ -25,12 +26,32 @@ class KafkaConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class AppConfig(BaseModel):
+class AppConfig(BaseSettings):
     """Корневая конфигурация сервиса."""
 
     kafka: KafkaConfig
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = SettingsConfigDict(
+        env_prefix="",
+        env_nested_delimiter="__",
+        extra="ignore",
+    )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],  # noqa: ARG003
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return (
+            env_settings,
+            init_settings,
+            dotenv_settings,
+            file_secret_settings,
+        )
 
 
 def _resolve_env() -> Environment:
@@ -52,4 +73,4 @@ def load_config(env: Environment | None = None) -> AppConfig:
         raise FileNotFoundError("Конфигурационный файл не найден")
     with config_path.open("r", encoding="utf-8") as config_file:
         raw_config = yaml.safe_load(config_file)
-    return AppConfig.model_validate(raw_config)
+    return AppConfig(**raw_config)
