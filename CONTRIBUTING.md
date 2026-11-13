@@ -1,4 +1,4 @@
-## Запуск проекта (локально в Docker-контейнерах)
+## I. Запуск проекта (локально в Docker-контейнерах)
 
 1. Клонировать репозиторий 
 ```bash
@@ -25,7 +25,7 @@ docker compose down
 ```
 
 
-## Запуск проекта (на удаленном сервере в Kubernetes кластере)
+## II. Запуск проекта (на удаленном сервере в Kubernetes кластере)
 
 1. Перед началом работы убедитесь, что у вас есть:
 - настроенный `kubectl` на удаленном сервере, который смотрит в нужный кластер;
@@ -143,5 +143,55 @@ rm -rf services/k8s/
 ```bash
 kubectl get po,svc,deploy,rs,cm,secret -n test | grep sadykov-ii
 kubectl get po,svc,deploy,rs,cm,secret -n test -l 'student=sadykov-ii'
-kubectl get pods -n test
+```
+
+
+## III. Запуск проекта (на удаленном сервере в Kubernetes кластере с использованием пакетного менеджера Helm)
+
+Запуск проекта с использованием пакетного менеджера Helm аналогичен стандартному запуску на удаленном сервере за исключением:
+
+1. (Дополнительно) Перед началом работы убедитесь, что у вас есть:
+- пакетный менеджер `helm` на удаленном сервере;
+
+4. Укажите ссылку на образы в values.yaml (k8s/helm/) image (включая тег).
+
+5. Укажите нужные данные в values.yaml (k8s/helm/) сервисов, а также откорректируйте префиксы metadata и лейблы для ресурсов.
+
+
+На удаленном сервере:
+
+9. Скопируйте папку k8s/helm/ со всем содержимым на сервер любым удобным способом.
+
+11. Установка чартов:
+```bash
+helm upgrade --install data-service-sadykov-ii helm/data-service -n test
+helm upgrade --install scoring-service-sadykov-ii helm/scoring-service -n test
+helm upgrade --install flow-selection-service-sadykov-ii helm/flow-selection-service -n test
+```
+
+
+## Остановка и удаление созданных ресурсов (на удаленном сервере в Kubernetes кластере)
+
+1. Удаление сервисов:
+```bash
+helm uninstall data-service-sadykov-ii -n test
+helm uninstall scoring-service-sadykov-ii -n test
+helm uninstall flow-selection-service-sadykov-ii -n test
+```
+
+2. Удаление Секрета registry:
+```bash
+kubectl delete secret gitlab-regcred-sadykov -n test
+```
+
+3. Удаление чартов:
+```bash
+rm -rf services/helm/
+```
+
+4. Финальные проверки:
+```bash
+kubectl get po,svc,deploy,rs,cm,secret -n test | grep sadykov-ii
+kubectl get po,svc,deploy,rs,cm,secret -n test -l 'student=sadykov-ii'
+helm list
 ```

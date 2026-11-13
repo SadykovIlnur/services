@@ -8,8 +8,8 @@ metadata:
     app: data-service
 spec:
   selector:
-      app: data-service
-      instance: sadykov-ii
+    app: data-service
+    instance: sadykov-ii
   ports:
     - name: http
       port: 8010

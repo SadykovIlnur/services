@@ -1,0 +1,6 @@
+apiVersion: v2
+name: flow-selection-service
+description: Helm chart for flow-selection-service
+type: application
+version: 0.1.0
+appVersion: "shift-5236"
