@@ -74,6 +74,7 @@ POSTGRES_DB — имя базы данных, которая создаётся 
 - Poetry
 - Docker
 - Kubernetes
+- Helm
 - pytest
 
 

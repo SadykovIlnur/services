@@ -1,0 +1,48 @@
+# Идентификаторы — используются в именах и labels
+student: sadykov-ii
+app: scoring-service
+namespace: test
+
+# Позволяет переопределить имя всех ресурсов одним значением
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/scoring-service
+  tag: shift-5236
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: gitlab-regcred-sadykov
+
+containerPort: 8020
+servicePort: 8020
+
+# Переменные окружения ConfigMap
+appConfig:
+  DATA_SERVICE__BASE_URL: "http://data-service-sadykov-ii:8010"
+  DATA_SERVICE__TIMEOUT: "5"
+  DATA_SERVICE__RETRIES__MAX_ATTEMPTS: "2"
+  DATA_SERVICE__RETRIES__DELAY: "1"
+  KAFKA__BOOTSTRAP_SERVERS: "infra-kafka.infra.svc.cluster.local:9092"
+  KAFKA__TOPIC: "sadykov-ii_scoring_results"
+  APP_ENV: "prod"
+
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "256Mi"
+    cpu: "300m"
+
+readinessProbe:
+  path: /scoring/health
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+livenessProbe:
+  path: /scoring/health
+  initialDelaySeconds: 15
+  periodSeconds: 20

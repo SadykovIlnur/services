@@ -1,0 +1,6 @@
+apiVersion: v2
+name: data-service
+description: Helm chart for data-service
+type: application
+version: 0.1.0
+appVersion: "shift-5236"

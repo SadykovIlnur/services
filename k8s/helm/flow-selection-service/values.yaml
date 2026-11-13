@@ -1,0 +1,53 @@
+# Идентификаторы — используются в именах и labels
+student: sadykov-ii
+app: flow-selection-service
+namespace: test
+
+# Позволяет переопределить имя всех ресурсов одним значением
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/flow-selection-service
+  tag: shift-5236
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: gitlab-regcred-sadykov
+
+containerPort: 8000
+servicePort: 8000
+
+# Переменные окружения ConfigMap
+appConfig:
+  DATA_SERVICE__BASE_URL: "http://data-service-sadykov-ii:8010"
+  DATA_SERVICE__TIMEOUT: "5"
+  DATA_SERVICE__RETRIES__MAX_ATTEMPTS: "2"
+  DATA_SERVICE__RETRIES__DELAY: "1"
+  REDIS__TTL: "60"
+  REDIS__TIMEOUT: "2"
+  REDIS__KEY_PREFIX: "sadykov-ii:flow-selection:products"
+  APP_ENV: "prod"
+
+# Значения Secret.
+redisCredentials:
+  REDIS__URL: "redis://:fc05d724efe8e5b407cdd142d5f8c19cf7f97bb333fb19d7@redis-master.infra.svc.cluster.local:6379/0"
+
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "256Mi"
+    cpu: "300m"
+
+readinessProbe:
+  path: /flow-selection/health
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+livenessProbe:
+  path: /flow-selection/health
+  initialDelaySeconds: 15
+  periodSeconds: 20

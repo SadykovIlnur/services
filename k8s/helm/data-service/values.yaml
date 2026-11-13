@@ -1,0 +1,66 @@
+# Идентификаторы — используются в именах и labels
+student: sadykov-ii
+app: data-service
+namespace: test
+
+# Позволяет переопределить имя всех ресурсов одним значением
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/data-service
+  tag: shift-5236
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: gitlab-regcred-sadykov
+
+containerPort: 8010
+servicePort: 8010
+
+# Переменные окружения ConfigMap
+appConfig:
+  KAFKA__BOOTSTRAP_SERVERS: "infra-kafka.infra.svc.cluster.local:9092"
+  KAFKA__TOPIC: "sadykov-ii_scoring_results"
+  KAFKA__GROUP_ID: "data-service-sadykov-ii"
+  DB_NAME: "asadykov"
+  DB_HOST: "postgres-service.infra.svc.cluster.local"
+  DB_PORT: "5432"
+  DB_ECHO: "False"
+  APP_ENV: "prod"
+
+# Значения Secret.
+dbCredentials:
+  DB_USER: "YXNhZHlrb3Y="
+  DB_PASSWORD: "ejBrTUhjbjVMM0lNQUMtVHNSZW5BRVpVdWt2WEg4NU4="
+
+migrate:
+  enabled: true
+  command: ["alembic", "upgrade", "head"]
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "300m"
+
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "200m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+readinessProbe:
+  path: /data-service/health
+  initialDelaySeconds: 20
+  periodSeconds: 10
+
+livenessProbe:
+  path: /data-service/health
+  initialDelaySeconds: 30
+  periodSeconds: 20
+  failureThreshold: 3
