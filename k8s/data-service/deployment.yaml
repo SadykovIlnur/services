@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-service-sadykov-ii
+  namespace: test
+  labels:
+    student: sadykov-ii
+    app: data-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: data-service
+      instance: sadykov-ii
+  template:
+    metadata:
+      labels:
+        student: sadykov-ii
+        app: data-service
+        instance: sadykov-ii
+    spec:
+      imagePullSecrets:
+        - name: gitlab-regcred-sadykov
+
+      initContainers:
+        - name: migrate
+          image: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/data-service:shift-5236
+          imagePullPolicy: Always
+          command: ["alembic", "upgrade", "head"]
+          envFrom:
+            - configMapRef:
+                name: data-service-config-sadykov-ii
+            - secretRef:
+                name: db-credentials-sadykov-ii
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "300m"
+
+      containers:
+        - name: data-service
+          image: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/data-service:shift-5236
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8010
+          envFrom:
+            - configMapRef:
+                name: data-service-config-sadykov-ii
+            - secretRef:
+                name: db-credentials-sadykov-ii
+          readinessProbe:
+            httpGet:
+              path: /data-service/health
+              port: 8010
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /data-service/health
+              port: 8010
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

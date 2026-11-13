@@ -62,4 +62,12 @@ PHONE_PATTERN = r"^7\d{10}$"
 USER_DATA_ENDPOINT: Final[str] = "/user-data"
 PRODUCTS_ENDPOINT: Final[str] = "/api/products"
 
+# Ключ Redis
 REDIS_KEY: Final[str] = "flow-selection:products"
+
+# Переменные для config
+type Environment = Literal["dev", "test", "prod"]
+
+DEFAULT_ENV: Final[Environment] = "dev"
+
+ENV_VARIABLE: Final[str] = "APP_ENV"

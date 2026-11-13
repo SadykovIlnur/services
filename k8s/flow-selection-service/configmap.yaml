@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flow-selection-service-config-sadykov-ii
+  namespace: test
+  labels:
+    student: sadykov-ii
+    app: flow-selection-service
+data:
+  DATA_SERVICE__BASE_URL: "http://data-service-sadykov-ii:8010"
+  DATA_SERVICE__TIMEOUT: "5"
+  DATA_SERVICE__RETRIES__MAX_ATTEMPTS: "2"
+  DATA_SERVICE__RETRIES__DELAY: "1"
+  REDIS__TTL: "60"
+  REDIS__TIMEOUT: "2"
+  REDIS__KEY_PREFIX: "sadykov-ii:flow-selection:products"
+  APP_ENV: "prod"

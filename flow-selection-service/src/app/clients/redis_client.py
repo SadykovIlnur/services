@@ -5,7 +5,7 @@ from redis.asyncio import ConnectionPool, Redis
 from redis.exceptions import RedisError
 
 from app.config.config import RedisConfig
-from app.constants import REDIS_KEY, FlowType
+from app.constants import FlowType
 from app.schemas.product import CreditProduct
 
 
@@ -28,6 +28,10 @@ class RedisClient:
         )
         self._client = Redis.from_pool(pool)
         self._ttl = config.ttl
+        self._key_prefix = config.key_prefix
+
+    def _key(self, flow_type: FlowType) -> str:
+        return f"{self._key_prefix}:{flow_type}"
 
     async def close(self) -> None:
         """Закрывает соединение с Redis."""
@@ -40,7 +44,7 @@ class RedisClient:
         self, flow_type: FlowType
     ) -> list[CreditProduct] | None:
         """Возвращает продукты из кэша или None (при ошибках)."""
-        key = f"{REDIS_KEY}:{flow_type}"
+        key = self._key(flow_type)
         try:
             raw_products = await self._client.get(key)
         except RedisError as exception:
@@ -66,7 +70,7 @@ class RedisClient:
         self, flow_type: FlowType, product_list: list[CreditProduct]
     ) -> None:
         """Сохраняет продукты в кэш."""
-        key = f"{REDIS_KEY}:{flow_type}"
+        key = self._key(flow_type)
         product_json = json.dumps(
             [product.model_dump(mode="json") for product in product_list]
         )

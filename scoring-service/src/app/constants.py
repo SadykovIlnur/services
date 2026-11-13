@@ -151,3 +151,10 @@ KAFKA_MESSAGE_VERSION: Final[int] = 1
 
 # Максимальное время попытки отправки сообщения (в мл.сек.)
 KAFKA_REQUEST_TIMEOUT_MS: Final[int] = 10_000
+
+# Переменные для config
+type Environment = Literal["dev", "test", "prod"]
+
+DEFAULT_ENV: Final[Environment] = "dev"
+
+ENV_VARIABLE: Final[str] = "APP_ENV"

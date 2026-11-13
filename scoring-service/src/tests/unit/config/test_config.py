@@ -1,11 +1,7 @@
 import pytest
 
-from app.config.config import (
-    CONFIG_PATH,
-    DEFAULT_ENV,
-    ENV_VARIABLE,
-    load_config
-)
+from app.config.config import CONFIG_PATH, load_config
+from app.constants import DEFAULT_ENV, ENV_VARIABLE
 
 
 def test_loads_dev_config(monkeypatch: pytest.MonkeyPatch) -> None:
