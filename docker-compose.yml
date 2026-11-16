@@ -1,5 +1,7 @@
 volumes:
   postgres_data:
+  prometheus_data:
+  grafana_data:
 
 services:
   zookeeper:
@@ -85,6 +87,8 @@ services:
         condition: service_started
       redis:
         condition: service_started
+    env_file:
+      - ./.env
     environment:
       APP_ENV: prod
     ports:
@@ -101,8 +105,57 @@ services:
         condition: service_started
       kafka:
         condition: service_started
+    env_file:
+      - ./.env
     environment:
       APP_ENV: prod
     ports:
       - "8020:8020"
     restart: on-failure
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: jaeger
+    ports:
+      - "16686:16686"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./config/otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    depends_on:
+      - jaeger
+
+  prometheus:
+    image: prom/prometheus:v3.2.0
+    container_name: prometheus
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - data-service
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.5.0
+    container_name: grafana
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+      - jaeger
+    restart: unless-stopped

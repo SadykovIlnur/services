@@ -158,3 +158,20 @@ type Environment = Literal["dev", "test", "prod"]
 DEFAULT_ENV: Final[Environment] = "dev"
 
 ENV_VARIABLE: Final[str] = "APP_ENV"
+
+
+# Переменные инструментов мониторинга
+
+# Эндпоинты, которые не нужно учитывать в метриках
+EXCLUDED_HANDLERS = (
+    "/metrics",
+    "/scoring/health",
+    "/scoring/docs",
+    "/scoring/redoc",
+    "/scoring/openapi.json",
+)
+
+# Название сервиса
+SERVICE_NAME = "scoring-service"
+
+DEFAULT_OTLP_ENDPOINT = "http://otel-collector:4317"

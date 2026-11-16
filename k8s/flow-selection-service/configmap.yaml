@@ -15,3 +15,7 @@ data:
   REDIS__TIMEOUT: "2"
   REDIS__KEY_PREFIX: "sadykov-ii:flow-selection:products"
   APP_ENV: "prod"
+  ENABLE_METRICS: "True"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger.infra.svc.cluster.local:4317"
+  OTEL_SERVICE_NAME: "sadykov-ii-flow-selection-service" 
+  APP_VERSION: "0.1.0"

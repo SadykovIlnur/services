@@ -18,6 +18,10 @@ spec:
         student: sadykov-ii
         app: scoring-service
         instance: sadykov-ii
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8020"
+        prometheus.io/path: "/metrics"
     spec:
       imagePullSecrets:
         - name: gitlab-regcred-sadykov

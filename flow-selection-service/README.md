@@ -139,7 +139,7 @@ POST .../api/products
 }
 ```
 
-Примеры готовых запросов к сервису можно найти в файле ```requests.http```. (Требуется плагин "REST Client for Visual Studio Code")
+Примеры готовых запросов к сервису можно найти в файле ```requests.http```. (Требуется плагин "REST Client for Visual Studio Code".)
 
 
 ## Используемые технологии

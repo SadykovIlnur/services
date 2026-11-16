@@ -7,6 +7,8 @@ from app.api.v1 import products
 from app.clients.data_service import DataServiceClient
 from app.clients.redis_client import RedisClient
 from app.config.config import load_config
+from app.observability.metrics import setup_metrics
+from app.observability.tracing import setup_tracing
 
 
 api_router = APIRouter(prefix="/api")
@@ -30,6 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     finally:
         await data_service_client.close()
         await redis_client.close()
+        app.state.trace_provider.shutdown()
 
 
 app = FastAPI(
@@ -39,6 +42,10 @@ app = FastAPI(
     openapi_url="/flow-selection/openapi.json",
     lifespan=lifespan,
 )
+
+app.state.trace_provider = setup_tracing(app)
+setup_metrics(app)
+
 app.include_router(api_router)
 
 

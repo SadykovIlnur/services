@@ -312,7 +312,7 @@ POST .../api/scoring/pioneer
 }
 ```
 
-Примеры готовых запросов к сервису можно найти в файлах ```requests_*.http```.  (Требуется плагин "REST Client for Visual Studio Code")
+Примеры готовых запросов к сервису можно найти в файлах ```requests_*.http```.  (Требуется плагин "REST Client for Visual Studio Code".)
 
 
 ## Используемые технологии

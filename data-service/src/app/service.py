@@ -8,6 +8,8 @@ from app.clients.kafka_consumer import KafkaConsumerClient
 from app.config.config import load_config
 from app.db.seed_data import seed_data
 from app.db.session import db_dependency
+from app.observability.metrics import setup_metrics
+from app.observability.tracing import setup_sqlalchemy_tracing, setup_tracing
 from app.services.kafka_event_service import KafkaEventService
 
 
@@ -26,6 +28,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """
     config = load_config()
     db_dependency.init()
+    setup_sqlalchemy_tracing(db_dependency.engine)
     kafka_consumer = KafkaConsumerClient(
         config.kafka, KafkaEventService(db_dependency.session_factory)
     )
@@ -42,6 +45,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     finally:
         await kafka_consumer.stop()
         await db_dependency.close()
+        app.state.trace_provider.shutdown()
 
 
 app = FastAPI(
@@ -52,6 +56,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(data_service_router)
+
+app.state.trace_provider = setup_tracing(app)
+setup_metrics(app)
 
 
 @app.get("/data-service/health")
