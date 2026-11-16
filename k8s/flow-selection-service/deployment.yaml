@@ -18,6 +18,10 @@ spec:
         student: sadykov-ii
         app: flow-selection-service
         instance: sadykov-ii
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
     spec:
       imagePullSecrets:
         - name: gitlab-regcred-sadykov

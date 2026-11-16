@@ -7,6 +7,8 @@ from app.api.v1 import pioneer_scoring, repeater_scoring
 from app.clients.data_service import DataServiceClient
 from app.clients.kafka_producer import KafkaProducerClient
 from app.config.config import load_config
+from app.observability.metrics import setup_metrics
+from app.observability.tracing import setup_tracing
 
 
 scoring_router = APIRouter(prefix="/api")
@@ -36,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     finally:
         await data_service_client.close()
         await kafka_producer.stop()
+        app.state.trace_provider.shutdown()
 
 
 app = FastAPI(
@@ -45,6 +48,10 @@ app = FastAPI(
     openapi_url="/scoring/openapi.json",
     lifespan=lifespan,
 )
+
+app.state.trace_provider = setup_tracing(app)
+setup_metrics(app)
+
 app.include_router(scoring_router)
 
 

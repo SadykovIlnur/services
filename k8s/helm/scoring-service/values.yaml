@@ -10,7 +10,7 @@ replicaCount: 1
 
 image:
   repository: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/scoring-service
-  tag: shift-5236
+  tag: shift-5274-updated
   pullPolicy: Always
 
 imagePullSecrets:
@@ -28,6 +28,10 @@ appConfig:
   KAFKA__BOOTSTRAP_SERVERS: "infra-kafka.infra.svc.cluster.local:9092"
   KAFKA__TOPIC: "sadykov-ii_scoring_results"
   APP_ENV: "prod"
+  ENABLE_METRICS: "True"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger.infra.svc.cluster.local:4317"
+  OTEL_SERVICE_NAME: "sadykov-ii-scoring-service"
+  APP_VERSION: "0.1.0"
 
 resources:
   requests:
@@ -46,3 +50,8 @@ livenessProbe:
   path: /scoring/health
   initialDelaySeconds: 15
   periodSeconds: 20
+
+# Аннотации для Prometheus (kubernetes_sd_configs role: pod)
+prometheus:
+  scrape: true
+  path: /metrics

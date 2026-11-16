@@ -10,7 +10,7 @@ replicaCount: 1
 
 image:
   repository: gitlab.shiftproject.tech:5050/shift-python-dev/2026-1/homeworks/sadykov-ii/services/data-service
-  tag: shift-5236
+  tag: shift-5274-updated
   pullPolicy: Always
 
 imagePullSecrets:
@@ -29,6 +29,10 @@ appConfig:
   DB_PORT: "5432"
   DB_ECHO: "False"
   APP_ENV: "prod"
+  ENABLE_METRICS: "True"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger.infra.svc.cluster.local:4317"
+  OTEL_SERVICE_NAME: "sadykov-ii-data-service"
+  APP_VERSION: "0.1.0"
 
 # Значения Secret.
 dbCredentials:
@@ -64,3 +68,8 @@ livenessProbe:
   initialDelaySeconds: 30
   periodSeconds: 20
   failureThreshold: 3
+
+# Аннотации для Prometheus (kubernetes_sd_configs role: pod)
+prometheus:
+  scrape: true
+  path: /metrics

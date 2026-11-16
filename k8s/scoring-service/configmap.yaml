@@ -14,3 +14,7 @@ data:
   KAFKA__BOOTSTRAP_SERVERS: "infra-kafka.infra.svc.cluster.local:9092"
   KAFKA__TOPIC: "sadykov-ii_scoring_results"
   APP_ENV: "prod"
+  ENABLE_METRICS: "True"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger.infra.svc.cluster.local:4317"
+  OTEL_SERVICE_NAME: "sadykov-ii-scoring-service"
+  APP_VERSION: "0.1.0"

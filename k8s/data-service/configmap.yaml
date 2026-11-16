@@ -15,3 +15,7 @@ data:
   DB_PORT: "5432"
   DB_ECHO: "False"
   APP_ENV: "prod"
+  ENABLE_METRICS: "True"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger.infra.svc.cluster.local:4317"
+  APP_VERSION: "0.1.0"
+  OTEL_SERVICE_NAME: "sadykov-ii-data-service"
