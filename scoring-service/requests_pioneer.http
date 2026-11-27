@@ -58,9 +58,9 @@ Content-Type: application/json
   "user_data": {
     "phone": "73000000000",
     "age": 25,
-    "monthly_income": 10000,
+    "monthly_income": 50000,
     "employment_type": "full_time",
-    "has_property": true
+    "has_property": false
   },
   "products": [
     {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
@@ -140,7 +140,7 @@ Content-Type: application/json
   ]
 }
 
-### Успешные запросы (REJECTED) (<18 лет)
+### Успешные запросы (REJECTED) (не проходит антифрод-проверку)
 POST http://127.0.0.1:8020/api/scoring/pioneer
 Content-Type: application/json
 
@@ -150,44 +150,6 @@ Content-Type: application/json
     "age": 17,
     "monthly_income": 10000,
     "employment_type": "full_time",
-    "has_property": true
-  },
-  "products": [
-    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
-    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
-    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
-  ]
-}
-
-### Успешные запросы (REJECTED) (доход < 10 000)
-POST http://127.0.0.1:8020/api/scoring/pioneer
-Content-Type: application/json
-
-{
-  "user_data": {
-    "phone": "75000000000",
-    "age": 25,
-    "monthly_income": 9999,
-    "employment_type": "full_time",
-    "has_property": true
-  },
-  "products": [
-    {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
-    {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
-    {"name": "ConsumerLoan", "max_amount": 50000000, "term_days": 90, "interest_rate_daily": 1.5}
-  ]
-}
-
-### Успешные запросы (REJECTED) (безработный)
-POST http://127.0.0.1:8020/api/scoring/pioneer
-Content-Type: application/json
-
-{
-  "user_data": {
-    "phone": "75000000000",
-    "age": 25,
-    "monthly_income": 10000,
-    "employment_type": "unemployed",
     "has_property": true
   },
   "products": [

@@ -18,7 +18,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79111111111",
+  "user_data": {
+    "phone": "79111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -31,7 +37,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79111111118",
+  "user_data": {
+    "phone": "79111111118",
+    "age": 25,
+    "monthly_income": 15000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -44,7 +56,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79111111119",
+  "user_data": {
+    "phone": "79111111119",
+    "age": 30,
+    "monthly_income": 35000,
+    "employment_type": "freelance",
+    "has_property": false
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -57,7 +75,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79211111911",
+  "user_data": {
+    "phone": "79211111911",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8}
   ]
@@ -68,7 +92,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79121111911",
+  "user_data": {
+    "phone": "79121111911",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -81,20 +111,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79111111931",
-  "products": [
-    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
-    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
-    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
-  ]
-}
-
-### Успешные запросы (ACCEPTED) (второй открытый кредит)
-POST http://127.0.0.1:8020/api/scoring/repeater
-Content-Type: application/json
-
-{
-  "phone": "79111111131",
+  "user_data": {
+    "phone": "79111111931",
+    "age": 35,
+    "monthly_income": 60000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -107,40 +130,46 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79311111911",
+  "user_data": {
+    "phone": "79311111911",
+    "age": 30,
+    "monthly_income": 35000,
+    "employment_type": "freelance",
+    "has_property": false
+  },
   "products": [
     {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
   ]
 }
 
-### Успешные запросы (REJECTED) (<6 баллов)
-POST http://127.0.0.1:8020/api/scoring/repeater
-Content-Type: application/json
-
-{
-  "phone": "79111111916",
-  "products": [
-    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
-    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
-    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
-  ]
-}
 
 ### Успешные запросы (REJECTED) (нет продуктов)
 POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79411111911",
+  "user_data": {
+    "phone": "79411111911",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": []
 }
 
-### Успешные запросы (REJECTED) (<18 лет)
+### Успешные запросы (REJECTED) (провал антифрод-проверки)
 POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79111111914",
+  "user_data": {
+    "phone": "79111111914",
+    "age": 17,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": false
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -148,64 +177,19 @@ Content-Type: application/json
   ]
 }
 
-### Успешные запросы (REJECTED) (открытый кредит, 180 дней)
-POST http://127.0.0.1:8020/api/scoring/repeater
-Content-Type: application/json
-
-{
-  "phone": "79111111915",
-  "products": [
-    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
-    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
-    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
-  ]
-}
-
-### Успешные запросы (REJECTED) (просрочка в истории) (в закрытом)
-POST http://127.0.0.1:8020/api/scoring/repeater
-Content-Type: application/json
-
-{
-  "phone": "79111111917",
-  "products": [
-    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
-    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
-    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
-  ]
-}
-
-### Успешные запросы (REJECTED) (просрочка в истории) (в открытом)
-POST http://127.0.0.1:8020/api/scoring/repeater
-Content-Type: application/json
-
-{
-  "phone": "79111119121",
-  "products": [
-    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
-    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
-    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
-  ]
-}
-
-### Успешные запросы (REJECTED) (просрочка в истории) (в открытом)
-POST http://127.0.0.1:8020/api/scoring/repeater
-Content-Type: application/json
-
-{
-  "phone": "79111111121",
-  "products": [
-    {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
-    {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
-    {"name": "PrimeCredit", "max_amount": 200000, "term_days": 120, "interest_rate_daily": 1.4}
-  ]
-}
 
 ### Успешные запросы (REJECTED) (Передан неправильный список кредитных продуктов.)
 POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79511111911",
+  "user_data": {
+    "phone": "79511111911",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "MicroLoan", "max_amount": 30000, "term_days": 30, "interest_rate_daily": 2.0},
     {"name": "QuickMoney", "max_amount": 1500000, "term_days": 15, "interest_rate_daily": 2.5},
@@ -218,12 +202,18 @@ Content-Type: application/json
 ###
 Провальные запросы:
 ---------------------------------------------------
-### Ошибка 404
+### Ошибка 404 -> 502 (в антифроде)
 POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79999999999",
+  "user_data": {
+    "phone": "79999999999",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -237,7 +227,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79511111111",
+  "user_data": {
+    "phone": "79111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "interest_rate_daily": 1.6},
@@ -245,7 +241,7 @@ Content-Type: application/json
   ]
 }
 
-### Нет поля phone
+### Нет поля user_data
 POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
@@ -262,7 +258,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79511111111",
+  "user_data": {
+    "phone": "79111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -280,7 +282,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "89511111111",
+  "user_data": {
+    "phone": "89111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -293,7 +301,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "7951111111",
+  "user_data": {
+    "phone": "7911111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -306,7 +320,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "795111111111",
+  "user_data": {
+    "phone": "791111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -319,7 +339,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "7 9511111111",
+  "user_data": {
+    "phone": "7 9111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -332,7 +358,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "7951qwe1111",
+  "user_data": {
+    "phone": "79111qwe111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -350,7 +382,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79511111111",
+  "user_data": {
+    "phone": "79111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": -120000, "term_days": 90, "interest_rate_daily": 1.6},
@@ -363,7 +401,13 @@ POST http://127.0.0.1:8020/api/scoring/repeater
 Content-Type: application/json
 
 {
-  "phone": "79511111111",
+  "user_data": {
+    "phone": "79111111111",
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
   "products": [
     {"name": "LoyaltyLoan", "max_amount": 50000, "term_days": 60, "interest_rate_daily": 1.8},
     {"name": "AdvantagePlus", "max_amount": 120000, "term_days": -90, "interest_rate_daily": 1.6},

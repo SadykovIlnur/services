@@ -63,7 +63,7 @@ class TestGetUserData:
         assert len(mock.get_calls) == 2
 
     @pytest.mark.asyncio
-    async def test__data_service_error_after_all_retries(self) -> None:
+    async def test_data_service_error_after_all_retries(self) -> None:
         """Ошибка 5xx на всех попытках, DataServiceError."""
         mock = DataServiceMock()
         mock.fail_get(times=10)
@@ -72,6 +72,7 @@ class TestGetUserData:
         async with client:
             with pytest.raises(DataServiceError):
                 await client.get_user_data(PHONE)
+
         assert len(mock.get_calls) == 2
 
     @pytest.mark.asyncio

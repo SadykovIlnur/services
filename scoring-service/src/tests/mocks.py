@@ -1,18 +1,28 @@
 from datetime import UTC, date, datetime, timedelta
+import json
 from unittest.mock import AsyncMock, MagicMock
 from typing import Any
 
 import httpx
 import pytest
 
+from app.clients.antifraud_service import AntifraudServiceClient
 from app.clients.data_service import DataServiceClient
-from app.config.config import DataServiceConfig, RetriesConfig
+from app.config.config import (
+    AntifraudServiceConfig,
+    DataServiceConfig,
+    RetriesConfig
+)
 from app.constants import (
+    ANTIFRAUD_PASSED,
     CLOSED,
     FULL_TIME,
     OPEN,
+    PIONEER,
     PRIME_CREDIT,
     LOYALTY_LOAN,
+    REPEATER,
+    AntifraudDecisionType,
 )
 from tests.constants import PHONE
 
@@ -51,9 +61,13 @@ class DataServiceMock:
         return user
 
     def fail_get(self, times: int, status: int = 500) -> None:
-        """Первые `times` GET-запросов будут отдавать `status`."""
+        """Первые times GET-запросов будут отдавать status."""
         self._get_failures_remaining = times
         self._get_failure_status = status
+
+    def fail_get_transport(self, times: int = 1) -> None:
+        """Первые times GET-запросов бросят ConnectTimeout."""
+        self._get_transport_failures_remaining = times
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
@@ -86,9 +100,79 @@ class DataServiceMock:
             },
         )
 
-    def fail_get_transport(self, times: int = 1) -> None:
-        """Первые `times` GET-запросов бросят ConnectTimeout."""
-        self._get_transport_failures_remaining = times
+
+class AntifraudServiceMock:
+    """Мок HTTP-ответов antifraud-service."""
+
+    def __init__(self) -> None:
+        self._decisions: dict[str, AntifraudDecisionType] = {}
+        self._default_decision: AntifraudDecisionType = ANTIFRAUD_PASSED
+        self._failures_remaining = 0
+        self._failure_status = 500
+        self._transport_failures_remaining = 0
+        self.pioneer_calls: list[dict[str, Any]] = []
+        self.repeater_calls: list[dict[str, Any]] = []
+
+    def set_decision(
+        self, phone: str, decision: AntifraudDecisionType
+    ) -> None:
+        """Решение antifraud-service для конкретного клиента."""
+        self._decisions[phone] = decision
+
+    def set_default_decision(self, decision: AntifraudDecisionType) -> None:
+        """Решение по умолчанию для всех клиентов."""
+        self._default_decision = decision
+
+    def fail(self, times: int, status: int = 500) -> None:
+        """Первые times запросов будут отдавать status."""
+        self._failures_remaining = times
+        self._failure_status = status
+
+    def fail_transport(self, times: int = 1) -> None:
+        """Первые times запросов бросят ConnectTimeout."""
+        self._transport_failures_remaining = times
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if PIONEER in path:
+            return self._handle_pioneer(request)
+        if REPEATER in path:
+            return self._handle_repeater(request)
+        raise AssertionError(
+            f"AntifraudServiceMock: неожиданный путь {path!r}."
+        )
+
+    def _handle_pioneer(self, request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        user_data = payload.get("user_data", {})
+        phone = user_data.get("phone", "")
+        self.pioneer_calls.append({"phone": phone, "user_data": user_data})
+        return self._respond(phone)
+
+    def _handle_repeater(self, request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        phone = payload.get("phone", "")
+        self.repeater_calls.append(
+            {
+                "phone": phone,
+                "current_profile": payload.get("current_profile"),
+            }
+        )
+        return self._respond(phone)
+
+    def _respond(self, phone: str) -> httpx.Response:
+        if self._transport_failures_remaining > 0:
+            self._transport_failures_remaining -= 1
+            raise httpx.ConnectTimeout("Сетевая ошибка")
+        if self._failures_remaining > 0:
+            self._failures_remaining -= 1
+            return httpx.Response(
+                self._failure_status, json={"detail": "Отказ сервиса"}
+            )
+        decision = self._decisions.get(phone, self._default_decision)
+        return httpx.Response(
+            200, json={"decision": decision, "reasons": []}
+        )
 
 
 def make_client(
@@ -104,6 +188,21 @@ def make_client(
     )
     transport = httpx.MockTransport(test_data.handle)
     return DataServiceClient(config, transport=transport)
+
+
+def make_antifraud_client(
+    mock: AntifraudServiceMock,
+    *,
+    max_attempts: int = 2,
+) -> AntifraudServiceClient:
+    """Создаёт AntifraudServiceClient с MockTransport."""
+    config = AntifraudServiceConfig(
+        base_url="http://antifraud-service",
+        timeout=5,
+        retries=RetriesConfig(max_attempts=max_attempts, delay=0),
+    )
+    transport = httpx.MockTransport(mock.handle)
+    return AntifraudServiceClient(config, transport=transport)
 
 
 def fake_aiokafka_producer(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:

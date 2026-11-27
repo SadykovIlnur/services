@@ -1,27 +1,40 @@
 import re
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException, status
+from unittest.mock import AsyncMock, MagicMock
 
 from app.clients.data_service import DataServiceClient
 from app.constants import (
+    ACCEPTED,
+    ANTIFRAUD_PASSED,
+    ANTIFRAUD_REJECTED,
+    FREELANCE,
     KAFKA_MESSAGE_VERSION,
     LOAN_ID_PATTERN,
     LOAN_ID_TIMESTAMP_FORMAT,
+    LOYALTY_LOAN,
     MICRO_LOAN,
     OPEN,
+    PIONEER,
     PIONEER_ACCEPTED,
+    REJECTED,
     REPEATER_ACCEPTED,
 )
+from app.exceptions.antifraud_service_exceptions import AntifraudServiceError
 from app.exceptions.data_service_exceptions import DataServiceError
+from app.schemas.antifraud_service import AntifraudResponse
 from app.schemas.data_service import UserDataResponse
+from app.schemas.scoring import PioneerScoringRequest, RepeaterScoringRequest
 from app.scoring.services import (
+    _antifraud_check,
     _build_history_record,
     _build_kafka_message,
     _generate_loan_id,
     _receive_credit_client,
+    pioneer_scoring_process,
+    repeater_scoring_process,
 )
 from tests.constants import PHONE
 
@@ -67,7 +80,7 @@ class TestReceiveCreditClient:
     """Корректная работа функции _receive_credit_client."""
 
     @pytest.mark.asyncio
-    async def mock_service_returns_client(
+    async def test_service_returns_client(
         self,
         data_service_profile_factory,
     ) -> None:
@@ -90,10 +103,10 @@ class TestReceiveCreditClient:
         client = MagicMock(spec=DataServiceClient)
         client.get_user_data = AsyncMock(return_value=None)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(HTTPException) as exception:
             await _receive_credit_client(client, PHONE)
 
-        assert exc.value.status_code == status.HTTP_404_NOT_FOUND
+        assert exception.value.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.asyncio
     async def test_returns_502_on_data_service(self) -> None:
@@ -103,10 +116,10 @@ class TestReceiveCreditClient:
             side_effect=DataServiceError("Сервис данных недоступен.")
         )
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(HTTPException) as exception:
             await _receive_credit_client(client, PHONE)
 
-        assert exc.value.status_code == status.HTTP_502_BAD_GATEWAY
+        assert exception.value.status_code == status.HTTP_502_BAD_GATEWAY
 
 
 class TestBuildKafkaMessage:
@@ -163,3 +176,386 @@ class TestBuildKafkaMessage:
         assert message.history_entry.status == OPEN
         assert message.history_entry.close_date is None
         assert re.match(LOAN_ID_PATTERN, message.history_entry.loan_id)
+
+
+class TestAntifraudCheck:
+    """Корректная работа функции _antifraud_check."""
+
+    @pytest.mark.asyncio
+    async def test_antifraud_service_returns_passed(self) -> None:
+        """antifraud-service вернул passed -> True."""
+
+        async def request() -> AntifraudResponse:
+            return AntifraudResponse(decision=ANTIFRAUD_PASSED, reasons=[])
+
+        check_result = await _antifraud_check(
+            phone=PHONE, flow_type=PIONEER, request=request
+        )
+
+        assert check_result is True
+
+    @pytest.mark.asyncio
+    async def test_antifraud_service_returns_rejected(self) -> None:
+        """antifraud-service вернул rejected -> False."""
+
+        async def request() -> AntifraudResponse:
+            return AntifraudResponse(decision=ANTIFRAUD_REJECTED, reasons=[])
+
+        check_result = await _antifraud_check(
+            phone=PHONE, flow_type=PIONEER, request=request
+        )
+
+        assert check_result is False
+
+    @pytest.mark.asyncio
+    async def test_error_502(self) -> None:
+        """Ошибка antifraud-сервиса -> HTTPException 502."""
+
+        async def request() -> AntifraudResponse:
+            raise AntifraudServiceError("error")
+
+        with pytest.raises(HTTPException) as exception:
+            await _antifraud_check(
+                phone=PHONE, flow_type=PIONEER, request=request
+            )
+
+        assert exception.value.status_code == status.HTTP_502_BAD_GATEWAY
+
+
+class TestPioneerScoringProcess:
+    """Корректная работа функции pioneer_scoring_process."""
+
+    @pytest.mark.asyncio
+    async def test_accepted_in_scoring_full_pipeline(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """antifraud-service вернул passed, скоринг, Kafka."""
+        request = PioneerScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory(name=MICRO_LOAN)],
+        )
+
+        response = await pioneer_scoring_process(
+            request, mock_kafka_producer, mock_antifraud_service_client
+        )
+        _, message = mock_kafka_producer.send.await_args.args
+
+        mock_antifraud_service_client.check_pioneer.assert_awaited_once()
+        mock_kafka_producer.send.assert_awaited_once()
+        assert response.decision == ACCEPTED
+        assert message.event == PIONEER_ACCEPTED
+        assert message.profile is not None
+
+    @pytest.mark.asyncio
+    async def test_rejected_when_antifraud_rejects(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """
+        antifraud-service вернул rejected, скоринг не выполняется,
+        Kafka не вызывается.
+        """
+        mock_antifraud_service_client.check_pioneer = AsyncMock(
+            return_value=AntifraudResponse(
+                decision=ANTIFRAUD_REJECTED, reasons=["antifraud_rejected"]
+            )
+        )
+        request = PioneerScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory()],
+        )
+        response = await pioneer_scoring_process(
+            request, mock_kafka_producer, mock_antifraud_service_client
+        )
+
+        assert response.decision == REJECTED
+        assert response.product is None
+        mock_kafka_producer.send.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_rejected_by_scoring(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """
+        antifraud-service вернул passed, скоринг вернул rejected,
+        Kafka не вызывается.
+        """
+        request = PioneerScoringRequest(
+            user_data=user_data_factory(
+                age=18,
+                monthly_income=10_000,
+                employment_type=FREELANCE,
+                has_property=False,
+            ),
+            products=[credit_product_factory(name=MICRO_LOAN)],
+        )
+
+        response = await pioneer_scoring_process(
+            request, mock_kafka_producer, mock_antifraud_service_client
+        )
+
+        assert response.decision == REJECTED
+        assert response.product is None
+        mock_antifraud_service_client.check_pioneer.assert_awaited_once()
+        mock_kafka_producer.send.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_antifraud_error_502(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """Ошибка 502 в antifraud-service, Kafka не вызывается."""
+        mock_antifraud_service_client.check_pioneer = AsyncMock(
+            side_effect=AntifraudServiceError("AntifraudServiceError")
+        )
+        request = PioneerScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory()],
+        )
+
+        with pytest.raises(HTTPException) as exception:
+            await pioneer_scoring_process(
+                request, mock_kafka_producer, mock_antifraud_service_client
+            )
+
+        assert exception.value.status_code == status.HTTP_502_BAD_GATEWAY
+        mock_kafka_producer.send.assert_not_called()
+
+
+class TestRepeaterScoringProcess:
+    """Корректная работа функции repeater_scoring_process."""
+
+    @pytest.mark.asyncio
+    async def test_accepted_in_scoring_full_pipeline(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        credit_history_factory,
+        data_service_profile_factory,
+        mock_antifraud_service_client,
+        mock_data_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """antifraud-service вернул passed, data-service, скоринг, Kafka."""
+        mock_data_service_client.get_user_data = AsyncMock(
+            return_value=UserDataResponse(
+                phone=PHONE,
+                profile=data_service_profile_factory(),
+                history=[credit_history_factory(amount=150_000)],
+            )
+        )
+        request = RepeaterScoringRequest(
+            user_data=user_data_factory(
+                age=28,
+                monthly_income=50_000,
+            ),
+            products=[credit_product_factory(name=LOYALTY_LOAN)],
+        )
+
+        response = await repeater_scoring_process(
+            request,
+            mock_data_service_client,
+            mock_kafka_producer,
+            mock_antifraud_service_client,
+        )
+        _, message = mock_kafka_producer.send.await_args.args
+
+        mock_data_service_client.get_user_data.assert_awaited_once_with(
+            PHONE
+        )
+        mock_kafka_producer.send.assert_awaited_once()
+        assert response.decision == ACCEPTED
+        assert message.event == REPEATER_ACCEPTED
+        assert message.profile is None
+
+    @pytest.mark.asyncio
+    async def test_rejected_when_antifraud_rejects(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_data_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """
+        antifraud-service вернул rejected, скоринг не выполняется,
+        data-service и Kafka не вызывается.
+        """
+        mock_antifraud_service_client.check_repeater = AsyncMock(
+            return_value=AntifraudResponse(
+                decision=ANTIFRAUD_REJECTED, reasons=["antifraud_rejected"]
+            )
+        )
+        request = RepeaterScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory()],
+        )
+
+        response = await repeater_scoring_process(
+            request,
+            mock_data_service_client,
+            mock_kafka_producer,
+            mock_antifraud_service_client,
+        )
+
+        assert response.decision == REJECTED
+        assert response.product is None
+        mock_data_service_client.get_user_data.assert_not_called()
+        mock_kafka_producer.send.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_rejected_by_scoring(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        data_service_profile_factory,
+        mock_antifraud_service_client,
+        mock_data_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """
+        antifraud-service вернул passed, скоринг вернул rejected,
+        Kafka не вызывается.
+        """
+        mock_data_service_client.get_user_data = AsyncMock(
+            return_value=UserDataResponse(
+                phone=PHONE,
+                profile=data_service_profile_factory(
+                    age=18,
+                    monthly_income=10_000,
+                    employment_type=FREELANCE,
+                    has_property=False,
+                ),
+                history=[],
+            )
+        )
+        request = RepeaterScoringRequest(
+            user_data=user_data_factory(
+                age=18,
+                monthly_income=10_000,
+                employment_type=FREELANCE,
+                has_property=False,
+            ),
+            products=[credit_product_factory(name=LOYALTY_LOAN)],
+        )
+
+        response = await repeater_scoring_process(
+            request,
+            mock_data_service_client,
+            mock_kafka_producer,
+            mock_antifraud_service_client,
+        )
+
+        assert response.decision == REJECTED
+        assert response.product is None
+        mock_antifraud_service_client.check_repeater.assert_awaited_once()
+        mock_data_service_client.get_user_data.assert_awaited_once_with(
+            PHONE
+        )
+        mock_kafka_producer.send.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_data_service_error_404(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_data_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """data-service вернул None, ошибка 404."""
+        mock_data_service_client.get_user_data = AsyncMock(
+            return_value=None
+        )
+        request = RepeaterScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory()],
+        )
+
+        with pytest.raises(HTTPException) as exception:
+            await repeater_scoring_process(
+                request,
+                mock_data_service_client,
+                mock_kafka_producer,
+                mock_antifraud_service_client,
+            )
+
+        assert exception.value.status_code == status.HTTP_404_NOT_FOUND
+        mock_kafka_producer.send.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_antifraud_error_502(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_data_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """
+        Ошибка 502 в antifraud-service, data-service и Kafka не вызывается.
+
+        """
+        mock_antifraud_service_client.check_repeater = AsyncMock(
+            side_effect=AntifraudServiceError("unavailable")
+        )
+        request = RepeaterScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory(name=LOYALTY_LOAN)],
+        )
+
+        with pytest.raises(HTTPException) as exception:
+            await repeater_scoring_process(
+                request,
+                mock_data_service_client,
+                mock_kafka_producer,
+                mock_antifraud_service_client,
+            )
+
+        assert exception.value.status_code == status.HTTP_502_BAD_GATEWAY
+        mock_antifraud_service_client.check_repeater.assert_awaited_once()
+        mock_data_service_client.get_user_data.assert_not_called()
+        mock_kafka_producer.send.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_data_service_error_502(
+        self,
+        user_data_factory,
+        credit_product_factory,
+        mock_antifraud_service_client,
+        mock_data_service_client,
+        mock_kafka_producer,
+    ) -> None:
+        """Ошибка 502 в data-service, Kafka не вызывается."""
+        mock_data_service_client.get_user_data = AsyncMock(
+            side_effect=DataServiceError("DataServiceError")
+        )
+        request = RepeaterScoringRequest(
+            user_data=user_data_factory(),
+            products=[credit_product_factory()],
+        )
+
+        with pytest.raises(HTTPException) as exception:
+            await repeater_scoring_process(
+                request,
+                mock_data_service_client,
+                mock_kafka_producer,
+                mock_antifraud_service_client,
+            )
+
+        assert exception.value.status_code == status.HTTP_502_BAD_GATEWAY
+        mock_kafka_producer.send.assert_not_called()

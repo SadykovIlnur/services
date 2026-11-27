@@ -103,6 +103,8 @@ services:
     depends_on:
       data-service:
         condition: service_started
+      antifraud-service:
+        condition: service_started
       kafka:
         condition: service_started
     env_file:
@@ -111,6 +113,24 @@ services:
       APP_ENV: prod
     ports:
       - "8020:8020"
+    restart: on-failure
+  
+  antifraud-service:
+    build:
+      context: ./antifraud-service
+      dockerfile: Dockerfile
+    container_name: antifraud-service
+    depends_on:
+      data-service:
+        condition: service_started
+      redis:
+        condition: service_started
+    env_file:
+      - ./.env
+    environment:
+      APP_ENV: prod
+    ports:
+      - "8030:8030"
     restart: on-failure
 
   jaeger:
