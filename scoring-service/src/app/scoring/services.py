@@ -1,22 +1,30 @@
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 import logging
 
 from fastapi import HTTPException, status
 
+from app.clients.antifraud_service import AntifraudServiceClient
 from app.clients.data_service import DataServiceClient
 from app.constants import (
     ACCEPTED,
+    ANTIFRAUD_PASSED,
     KAFKA_MESSAGE_VERSION,
     LOAN_ID_TIMESTAMP_FORMAT,
     OPEN,
+    PIONEER,
     PIONEER_ACCEPTED,
+    REJECTED,
+    REPEATER,
     REPEATER_ACCEPTED,
     USER_DATA_ENDPOINT,
     EventType,
 )
 from app.dependencies import KafkaProducerDep
+from app.exceptions.antifraud_service_exceptions import AntifraudServiceError
 from app.exceptions.data_service_exceptions import DataServiceError
-from app.schemas.credit_client import DataServiceProfile, UserData
+from app.schemas.antifraud_service import AntifraudResponse
+from app.schemas.credit_client import DataServiceProfile
 from app.schemas.credit_history import CreditHistory
 from app.schemas.data_service import UserDataResponse
 from app.schemas.kafka_message import KafkaMessage
@@ -78,7 +86,7 @@ async def _receive_credit_client(
     """Получает данные клиента из data-service."""
     try:
         credit_client = await data_service_client.get_user_data(phone)
-    except DataServiceError as exc:
+    except DataServiceError as exception:
         logger.exception(
             "Не удалось получить данные клиента (phone=%s, endpoint=GET %s)",
             phone,
@@ -87,7 +95,7 @@ async def _receive_credit_client(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Сервис данных недоступен.",
-        ) from exc
+        ) from exception
 
     if credit_client is None:
         raise HTTPException(
@@ -97,19 +105,56 @@ async def _receive_credit_client(
     return credit_client
 
 
+async def _antifraud_check(
+    *,
+    phone: str,
+    flow_type: str,
+    request: Callable[[], Awaitable[AntifraudResponse]],
+) -> bool:
+    """
+    Выполняет антифрод-проверку. Возвращает True, если проверка пройдена.
+    """
+    try:
+        antifraud_response = await request()
+    except AntifraudServiceError as exception:
+        logger.exception(
+            "Не удалось выполнить антифрод-проверку (%s-клиента, phone=%s)",
+            flow_type,
+            phone,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Сервис антифрод недоступен.",
+        ) from exception
+    return antifraud_response.decision == ANTIFRAUD_PASSED
+
+
 async def pioneer_scoring_process(
-    request: PioneerScoringRequest, kafka_producer: KafkaProducerDep
+    request: PioneerScoringRequest,
+    kafka_producer: KafkaProducerDep,
+    antifraud_service_client: AntifraudServiceClient,
 ) -> ScoringResponse:
     """
-    Возвращает решение по скорингу на основе данных пользователя и
-    списка продуктов и один продукт при одобрении.
+    Выполняет антифрод-проверку, скоринг. Возвращает решение по скорингу
+    на основе данных пользователя и списка продуктов
+    и один продукт при одобрении.
     Сохраняет профиль клиента и одобренный продукт в data-service через
     "event": "pioneer_accepted" в Kafka.
     Для клиента - pioneer.
     """
+    phone = request.user_data.phone
+    is_antifraud_check_passed = await _antifraud_check(
+        phone=phone,
+        flow_type=PIONEER,
+        request=lambda: antifraud_service_client.check_pioneer(
+            request.user_data
+        ),
+    )
+    if not is_antifraud_check_passed:
+        return ScoringResponse(decision=REJECTED, product=None)
+
     response = await pioneer_scoring(request.user_data, request.products)
     if response.decision == ACCEPTED and response.product is not None:
-        phone = request.user_data.phone
         profile = DataServiceProfile.model_validate(
             request.user_data.model_dump(exclude={"phone"})
         )
@@ -127,25 +172,36 @@ async def repeater_scoring_process(
     request: RepeaterScoringRequest,
     data_service_client: DataServiceClient,
     kafka_producer: KafkaProducerDep,
+    antifraud_service_client: AntifraudServiceClient,
 ) -> ScoringResponse:
     """
-    Возвращает решение по скорингу на основе данных пользователя и
-    списка продуктов и один продукт при одобрении.
+    Выполняет антифрод-проверку, скоринг. Возвращает решение по скорингу
+    на основе данных пользователя и списка продуктов
+    и один продукт при одобрении.
     Обновляет историю клиента в data-service через
     "event": "repeater_accepted" в Kafka.
     Для клиента - repeater.
     """
-    credit_client = await _receive_credit_client(
-        data_service_client, request.phone
+    phone = request.user_data.phone
+    current_profile = DataServiceProfile.model_validate(
+        request.user_data.model_dump(exclude={"phone"})
     )
-    repeater_user_data = UserData(
-        phone=credit_client.phone, **credit_client.profile.model_dump()
+
+    is_antifraud_check_passed = await _antifraud_check(
+        phone=phone,
+        flow_type=REPEATER,
+        request=lambda: antifraud_service_client.check_repeater(
+            phone, current_profile
+        ),
     )
+    if not is_antifraud_check_passed:
+        return ScoringResponse(decision=REJECTED, product=None)
+
+    credit_client = await _receive_credit_client(data_service_client, phone)
     response = await repeater_scoring(
-        repeater_user_data, credit_client.history, request.products
+        request.user_data, credit_client.history, request.products
     )
     if response.decision == ACCEPTED and response.product is not None:
-        phone = request.phone
         message = _build_kafka_message(
             phone=phone,
             event=REPEATER_ACCEPTED,

@@ -5,16 +5,20 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.clients.antifraud_service import AntifraudServiceClient
 from app.clients.data_service import DataServiceClient
 from app.clients.kafka_producer import KafkaProducerClient
 from app.constants import (
     ADVANTAGE_PLUS,
+    ANTIFRAUD_PASSED,
+    ANTIFRAUD_REJECTED,
     CLOSED,
     FULL_TIME,
     KAFKA_MESSAGE_VERSION,
     MICRO_LOAN,
     PIONEER_ACCEPTED
 )
+from app.schemas.antifraud_service import AntifraudResponse
 from app.schemas.credit_client import DataServiceProfile, UserData
 from app.schemas.credit_history import CreditHistory
 from app.schemas.product import CreditProduct
@@ -122,6 +126,20 @@ def mock_data_service_client() -> MagicMock:
     """Мок HTTP-клиента data-service."""
     client = MagicMock(spec=DataServiceClient)
     client.get_user_data = AsyncMock(return_value=None)
+    return client
+
+
+@pytest.fixture
+def mock_antifraud_service_client() -> MagicMock:
+    """Мок HTTP-клиента antifraud-service (по умолчанию passed)."""
+
+    client = MagicMock(spec=AntifraudServiceClient)
+    client.check_pioneer = AsyncMock(
+        return_value=AntifraudResponse(decision=ANTIFRAUD_PASSED, reasons=[])
+    )
+    client.check_repeater = AsyncMock(
+        return_value=AntifraudResponse(decision=ANTIFRAUD_PASSED, reasons=[])
+    )
     return client
 
 

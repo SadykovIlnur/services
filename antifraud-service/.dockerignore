@@ -1,0 +1,76 @@
+.git
+.gitignore
+
+# Environments
+.env
+.venv
+.venv/
+.env/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.env.example
+__pycache__
+**/__pycache__
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ruff
+.ruff_cache
+
+# .idea
+.idea
+.vscode
+
+# HTTP client files
+requests.http
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+src/tests
+
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+requests_pioneer.http
+requests_repeater.http
+CHANGELOG.md

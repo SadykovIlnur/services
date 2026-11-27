@@ -1,0 +1,369 @@
+### REPEATER REPEATER REPEATER REPEATER REPEATER REPEATER REPEATER
+
+
+###
+Просмотр записей в памяти data-service.
+---------------------------------------------------
+###
+GET http://127.0.0.1:8010/_debug/profiles
+Content-Type: application/json
+
+
+###
+Успешные запросы:
+---------------------------------------------------
+
+### Успешные запросы (PASSED)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (<18 лет)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111914",
+  "current_profile": {
+    "age": 17,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (доход < 10 000)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111118",
+  "current_profile": {
+    "age": 25,
+    "monthly_income": 9999,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (безработный)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "unemployed",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (просрочка в истории) (в закрытом)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111917",
+  "current_profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "freelance",
+    "has_property": false
+  }
+}
+
+### Успешные запросы (REJECTED) (просрочка в истории) (в открытом)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111119121",
+  "current_profile": {
+    "age": 30,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (Рост дохода > +100%)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79222222222",
+  "current_profile": {
+    "age": 30,
+    "monthly_income": 101000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (Падение дохода > 50%)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79222222222",
+  "current_profile": {
+    "age": 30,
+    "monthly_income": 24000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (Изменение employment_type с "full_time" на "freelance")
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79222222222",
+  "current_profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "freelance",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (Изменение employment_type с "full_time" на "unemployed")
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79222222222",
+  "current_profile": {
+    "age": 30,
+    "monthly_income": 50000,
+    "employment_type": "unemployed",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (Несколько причин)
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79222222222",
+  "current_profile": {
+    "age": 17,
+    "monthly_income": 9000,
+    "employment_type": "unemployed",
+    "has_property": true
+  }
+}
+
+
+###
+Провальные запросы:
+---------------------------------------------------
+### Ошибка 404 -> 502
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "71111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+
+### Нет поля у одного из current_profile
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Нет поля phone
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Extra field
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "extra_field": "extra_field"
+}
+
+###
+Провальные запросы (валидация phone:):
+---------------------------------------------------
+
+###  1-я цифра не 7
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "89511111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### 10 цифр
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "7951111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### 12 цифр
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "795111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Пробел в номере
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "7 9511111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Буквы в номере
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "7951qwe1111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+###
+Провальные запросы (валидация age:):
+---------------------------------------------------
+
+### < 0 лет
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": -35,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### > 120 лет
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": 121,
+    "monthly_income": 80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+
+### 
+Провальные запросы (валидация monthly_income:):
+---------------------------------------------------
+### < 0
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": -80000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### 
+Провальные запросы (валидация employment_type:):
+---------------------------------------------------
+###
+POST http://127.0.0.1:8030/api/antifraud/repeater/check
+Content-Type: application/json
+
+{
+  "phone": "79111111111",
+  "current_profile": {
+    "age": 35,
+    "monthly_income": 80000,
+    "employment_type": "полная занятость",
+    "has_property": true
+  }
+}

@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app.api.v1 import pioneer_scoring, repeater_scoring
+from app.clients.antifraud_service import AntifraudServiceClient
 from app.clients.data_service import DataServiceClient
 from app.clients.kafka_producer import KafkaProducerClient
 from app.config.config import load_config
@@ -19,11 +20,12 @@ scoring_router.include_router(repeater_scoring.router)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
-    Загружает конфиг, создаёт HTTP-клиент data-service и Kafka-producer,
-    кладёт их в ``app.state`` для DI.
+    Загружает конфиг, создаёт HTTP-клиент data-service, antifraud-service и
+    Kafka-producer, кладёт их в app.state для DI.
     """
     config = load_config()
     data_service_client = DataServiceClient(config.data_service)
+    antifraud_service_client = AntifraudServiceClient(config.antifraud_service)
     kafka_producer = KafkaProducerClient(config.kafka)
     try:
         await kafka_producer.start()
@@ -31,11 +33,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await kafka_producer.stop()
         raise
     app.state.config = config
+    app.state.antifraud_service_client = antifraud_service_client
     app.state.data_service_client = data_service_client
     app.state.kafka_producer = kafka_producer
     try:
         yield
     finally:
+        await antifraud_service_client.close()
         await data_service_client.close()
         await kafka_producer.stop()
         app.state.trace_provider.shutdown()

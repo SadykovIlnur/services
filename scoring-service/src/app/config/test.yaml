@@ -4,6 +4,12 @@ data_service:
   retries:
     max_attempts: 2
     delay: 1
+antifraud_service:
+  base_url: "http://localhost:8030"
+  timeout: 1
+  retries:
+    max_attempts: 2
+    delay: 1
 kafka:
   bootstrap_servers: "localhost:9092"
   topic: "scoring_results"

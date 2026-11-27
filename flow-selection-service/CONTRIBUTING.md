@@ -11,4 +11,4 @@ task run-flow
 ```
 
 - Для выполнения консольных команд требуется установленный раннер Task.
-- Сервисы flow-selection-service и scoring-service требуют наличие запущенного сервиса data-service. 
+- Сервис flow-selection-service требуют наличие запущенного сервиса data-service и Redis. 

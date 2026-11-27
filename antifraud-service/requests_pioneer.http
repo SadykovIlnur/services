@@ -1,0 +1,235 @@
+### PIONEER PIONEER PIONEER PIONEER PIONEER PIONEER PIONEER PIONEER 
+
+###
+Успешные запросы:
+---------------------------------------------------
+
+### Успешные запросы (PASSED) (для REJECTED повторить несколько раз)
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 28,
+    "monthly_income": 45000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (<18 лет)
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "75000000000",
+    "age": 17,
+    "monthly_income": 45000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (доход < 10 000)
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "75000000001",
+    "age": 25,
+    "monthly_income": 9999,
+    "employment_type": "full_time",
+    "has_property": false
+  }
+}
+
+### Успешные запросы (REJECTED) (безработный)
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "75000000002",
+    "age": 25,
+    "monthly_income": 45000,
+    "employment_type": "unemployed",
+    "has_property": true
+  }
+}
+
+### Успешные запросы (REJECTED) (несколько причин)
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "75000000000",
+    "age": 17,
+    "monthly_income": 9000,
+    "employment_type": "unemployed",
+    "has_property": true
+  }
+}
+
+
+###
+Провальные запросы:
+---------------------------------------------------
+
+### Нет поля age у user_data
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+###
+Провальные запросы (валидация phone:):
+---------------------------------------------------
+
+###  1-я цифра не 7
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "99123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### 10 цифр
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "7912345678",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### 12 цифр
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "791234567891",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Пробел в номере
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "7 9123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### Буквы в номере
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "7qwertyuiop",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+
+###
+Провальные запросы (валидация age:):
+---------------------------------------------------
+
+### < 0 лет
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": -5,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### > 120 лет
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 121,
+    "monthly_income": 10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+
+### 
+Провальные запросы (валидация monthly_income:):
+---------------------------------------------------
+### < 0
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": -10000,
+    "employment_type": "full_time",
+    "has_property": true
+  }
+}
+
+### 
+Провальные запросы (валидация employment_type:):
+---------------------------------------------------
+###
+POST http://127.0.0.1:8030/api/antifraud/pioneer/check
+Content-Type: application/json
+
+{
+  "user_data": {
+    "phone": "79123456789",
+    "age": 25,
+    "monthly_income": 10000,
+    "employment_type": "полная занятость",
+    "has_property": true
+  }
+}

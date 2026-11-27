@@ -2,7 +2,11 @@ from unittest.mock import MagicMock
 
 from starlette.requests import Request
 
-from app.dependencies import get_data_service_client, get_kafka_producer_client
+from app.dependencies import (
+    get_antifraud_service_client,
+    get_data_service_client,
+    get_kafka_producer_client,
+)
 
 
 def _make_request(state: object) -> Request:
@@ -20,6 +24,15 @@ def test_get_data_service_client() -> None:
     state.data_service_client = client
     request = _make_request(state)
     assert get_data_service_client(request) is client
+
+
+def test_get_antifraud_service_client() -> None:
+    """Корректная работа DI-провайдера HTTP-клиента antifraud-service."""
+    client = MagicMock()
+    state = MagicMock()
+    state.antifraud_service_client = client
+    request = _make_request(state)
+    assert get_antifraud_service_client(request) is client
 
 
 def test_get_kafka_producer_client() -> None:

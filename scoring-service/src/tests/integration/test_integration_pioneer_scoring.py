@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.constants import (
     ACCEPTED,
+    ANTIFRAUD_REJECTED,
     CONSUMER_LOAN,
     FREELANCE,
     FULL_TIME,
@@ -16,10 +17,9 @@ from app.constants import (
     QUICK_MONEY,
     MICRO_LOAN,
     REJECTED,
-    UNEMPLOYED
 )
-from tests.constants import PHONE
-from tests.mocks import DataServiceMock
+from tests.constants import PHONE, PIONEER_URL
+from tests.mocks import AntifraudServiceMock, DataServiceMock
 from tests.integration.helpers import (
     get_kafka_call,
     make_product as _product,
@@ -28,7 +28,7 @@ from tests.integration.helpers import (
 
 
 class TestPioneerAccepted:
-    """Успешные запросы (ACCEPTED)."""
+    """Успешные запросы (ACCEPTED, antifraud = passed по умолчанию)."""
 
     def test_accepted_with_high_score(self, client: TestClient) -> None:
         """Максимальное кол-во баллов. Выбирается лучший продукт."""
@@ -41,7 +41,7 @@ class TestPioneerAccepted:
             ],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
         response_data = response.json()
 
         assert response.status_code == status.HTTP_200_OK
@@ -59,7 +59,7 @@ class TestPioneerAccepted:
             ],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
         response_data = response.json()
 
         assert response.status_code == status.HTTP_200_OK
@@ -82,7 +82,7 @@ class TestPioneerAccepted:
             ],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
         response_data = response.json()
 
         assert response.status_code == status.HTTP_200_OK
@@ -102,7 +102,7 @@ class TestPioneerAccepted:
             "products": [credit_product],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
         response_data = response.json()
 
         assert response.status_code == status.HTTP_200_OK
@@ -118,45 +118,26 @@ class TestPioneerAccepted:
 class TestPioneerRejected:
     """Успешные запросы (REJECTED)."""
 
-    def test_rejected_when_age_below_18(self, client: TestClient) -> None:
-        """Возраст менее 18 лет."""
+    def test_rejected_when_antifraud_rejected(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """Antifraud вернул rejected, скоринг не проводится."""
+        antifraud_service_mock.set_decision(PHONE, ANTIFRAUD_REJECTED)
         request_data = {
-            "user_data": _user_data(age=17),
-            "products": [_product(MICRO_LOAN)],
+            "user_data": _user_data(),
+            "products": [
+                _product(MICRO_LOAN),
+                _product(QUICK_MONEY),
+                _product(CONSUMER_LOAN),
+            ],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {"decision": REJECTED, "product": None}
-
-    def test_rejected_when_income_below_10000(
-        self, client: TestClient
-    ) -> None:
-        """Ежемесячный доход менее 10000."""
-        request_data = {
-            "user_data": _user_data(monthly_income=9_999),
-            "products": [_product(MICRO_LOAN)],
-        }
-
-        response = client.post("/api/scoring/pioneer", json=request_data)
-        response_data = response.json()
-
-        assert response.status_code == status.HTTP_200_OK
-        assert response_data == {"decision": REJECTED, "product": None}
-
-    def test_rejected_when_unemployed(self, client: TestClient) -> None:
-        """Статус занятости: безработный."""
-        request_data = {
-            "user_data": _user_data(employment_type=UNEMPLOYED),
-            "products": [_product(MICRO_LOAN)],
-        }
-
-        response = client.post("/api/scoring/pioneer", json=request_data)
-        response_data = response.json()
-
-        assert response.status_code == status.HTTP_200_OK
-        assert response_data == {"decision": REJECTED, "product": None}
 
     def test_rejected_not_enough_score(self, client: TestClient) -> None:
         """Менее 4 баллов. Нет доступных продуктов."""
@@ -174,7 +155,7 @@ class TestPioneerRejected:
             ],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {"decision": REJECTED, "product": None}
@@ -185,7 +166,7 @@ class TestPioneerRejected:
         """Пустой список кредитных продуктов."""
         request_data = {"user_data": _user_data(), "products": []}
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {"decision": REJECTED, "product": None}
@@ -199,7 +180,7 @@ class TestPioneerRejected:
             "products": [_product("qwerty"), _product("ConsumerLaon")],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {"decision": REJECTED, "product": None}
@@ -211,12 +192,11 @@ class TestPioneerValidation:
     @pytest.mark.parametrize(
         "phone",
         [
-            pytest.param({"phone": "7123456789"}, id="10_digits"),
-            pytest.param({"phone": "712345678910"}, id="12_digits"),
-            pytest.param({"phone": "99123456789"}, id="first_digit_not_7"),
-            pytest.param({"phone": "7qwertyuiop"}, id="non_digits"),
-            pytest.param({"phone": ""}, id="no_phone"),
-            pytest.param({}, id="missing_field"),
+            pytest.param("7123456789", id="10_digits"),
+            pytest.param("712345678910", id="12_digits"),
+            pytest.param("99123456789", id="first_digit_not_7"),
+            pytest.param("7qwertyuiop", id="non_digits"),
+            pytest.param("", id="no_phone"),
         ],
     )
     def test_invalid_phone_validation_error(
@@ -228,7 +208,7 @@ class TestPioneerValidation:
             "products": [_product(MICRO_LOAN)],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -246,7 +226,7 @@ class TestPioneerValidation:
             "products": [_product(MICRO_LOAN)],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -257,7 +237,7 @@ class TestPioneerValidation:
             "products": [_product(MICRO_LOAN)],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -268,13 +248,13 @@ class TestPioneerValidation:
             "products": [_product(MICRO_LOAN)],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
     def test_empty_response_data(self, client: TestClient) -> None:
         """Пустой запрос."""
-        response = client.post("/api/scoring/pioneer", json={})
+        response = client.post(PIONEER_URL, json={})
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -282,7 +262,7 @@ class TestPioneerValidation:
         """В запросе отсутствует поле products."""
         request_data = {"user_data": _user_data()}
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -295,7 +275,7 @@ class TestPioneerValidation:
             "products": [credit_product],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -303,7 +283,7 @@ class TestPioneerValidation:
         """В запросе отсутствует поле user_data."""
         request_data = {"products": [_product(MICRO_LOAN)]}
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -316,7 +296,7 @@ class TestPioneerValidation:
             "products": [_product(MICRO_LOAN)]
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -335,7 +315,7 @@ class TestPioneerKafkaPublishing:
             "products": [_product(MICRO_LOAN, max_amount=30_000, term_days=30)],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
         call = get_kafka_call(kafka_producer_mock)
         message = call["message"]
         history_entry = message["history_entry"]
@@ -365,11 +345,16 @@ class TestPioneerKafkaPublishing:
             ) -> None:
         """При rejected сообщение в Kafka не отправляется."""
         request_data = {
-            "user_data": _user_data(age=17),
+            "user_data": _user_data(
+                age=25,
+                monthly_income=15_000,
+                employment_type=FREELANCE,
+                has_property=False,
+            ),
             "products": [_product(MICRO_LOAN)],
         }
 
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == REJECTED
@@ -385,7 +370,7 @@ class TestPioneerKafkaPublishing:
             "user_data": _user_data(),
             "products": [_product(MICRO_LOAN)],
         }
-        client.post("/api/scoring/pioneer", json=request_data)
+        client.post(PIONEER_URL, json=request_data)
         assert data_service_mock.get_calls == []
 
     def test_accepted_returns_200_when_kafka_fails(
@@ -401,6 +386,124 @@ class TestPioneerKafkaPublishing:
         kafka_producer_mock.send_and_wait.side_effect = KafkaError(
             "KafkaError"
         )
-        response = client.post("/api/scoring/pioneer", json=request_data)
+        response = client.post(PIONEER_URL, json=request_data)
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["decision"] == ACCEPTED
+
+
+class TestPioneerAntifraud:
+    """Интеграция с antifraud-service."""
+
+    def test_antifraud_called_with_user_data(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """Antifraud вызывается с user_data."""
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+
+        client.post(PIONEER_URL, json=request_data)
+        call = antifraud_service_mock.pioneer_calls[0]
+
+        assert len(antifraud_service_mock.pioneer_calls) == 1
+        assert call["phone"] == PHONE
+        assert call["user_data"]["age"] == 28
+        assert call["user_data"]["monthly_income"] == 45_000
+
+    def test_antifraud_rejected_does_not_send_kafka_message(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+        kafka_producer_mock: AsyncMock,
+    ) -> None:
+        """При rejected от antifraud сообщение в Kafka не уходит."""
+        antifraud_service_mock.set_decision(PHONE, ANTIFRAUD_REJECTED)
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+
+        response = client.post(PIONEER_URL, json=request_data)
+
+        assert response.json()["decision"] == REJECTED
+        assert kafka_producer_mock.send_and_wait.called is False
+
+    def test_antifraud_not_called_on_validation_error(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """При ошибке 422 antifraud-service не вызывается."""
+        response = client.post(PIONEER_URL, json={})
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert antifraud_service_mock.pioneer_calls == []
+
+    def test_error_502_when_antifraud_fails(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """Antifraud-service после всех ретраев отдаёт 502."""
+        antifraud_service_mock.fail(times=10)
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+
+        response = client.post(PIONEER_URL, json=request_data)
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+
+    def test_error_500_then_succeeds(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """Ошибка 500 на antifraud-service, ретрай, успех."""
+        antifraud_service_mock.fail(times=1)
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+
+        response = client.post(PIONEER_URL, json=request_data)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["decision"] == ACCEPTED
+        assert len(antifraud_service_mock.pioneer_calls) == 2
+
+    def test_stops_after_max_attempts(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """Количество попыток = max_attempts."""
+        antifraud_service_mock.fail(times=10)
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+
+        client.post(PIONEER_URL, json=request_data)
+
+        assert len(antifraud_service_mock.pioneer_calls) == 2
+
+    def test_error_502_when_transport_error(
+        self,
+        client: TestClient,
+        antifraud_service_mock: AntifraudServiceMock,
+    ) -> None:
+        """ConnectTimeout после всех ретраев, ошибка 502."""
+        antifraud_service_mock.fail_transport(times=10)
+        request_data = {
+            "user_data": _user_data(),
+            "products": [_product(MICRO_LOAN)],
+        }
+
+        response = client.post(PIONEER_URL, json=request_data)
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY

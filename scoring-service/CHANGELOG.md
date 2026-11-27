@@ -1,5 +1,16 @@
 # История изменений
 
+## 8. SHIFT-5382
+### Добавлено
+- Клиент antifraud-service, схемы antifraud-service (для связи scoring-service с antifraud-service)
+### Изменено
+- Логика сервиса(перед скорингом выполняется антифрод-проверка) (scoring/service.py)
+- Схема RepeaterScoringRequest(принимает данные клиента)
+- Тесты
+- файлы README, request_*.http
+### Удалено
+- Проверки немедленного отказа (score_calculate.py) 
+
 ## 7. SHIFT-5212
 ### Изменено
 - config.py

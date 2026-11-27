@@ -7,7 +7,6 @@ from app.schemas.scoring import (
     RepeaterScoringRequest,
     ScoringResponse
 )
-from tests.constants import PHONE
 
 
 class TestPioneerScoringRequest:
@@ -52,62 +51,39 @@ class TestPioneerScoringRequest:
 class TestRepeaterScoringRequest:
     """Корректная работа схемы RepeaterScoringRequest."""
 
-    def test_repeater_request_accepts_valid_data(
-        self, credit_product_factory,
+    def test_scoring_request_accepts_valid_data(
+            self, user_data_factory, credit_product_factory
     ) -> None:
         """Схема корректно принимает валидные данные."""
         request = RepeaterScoringRequest(
-            phone=PHONE,
+            user_data=user_data_factory(),
             products=[credit_product_factory()],
         )
 
-        assert request.phone == PHONE
         assert len(request.products) == 1
+        assert request.user_data.age == 28
 
-    def test_repeater_empty_products_allowed(self) -> None:
+    def test_empty_products_allowed(self, user_data_factory) -> None:
         """Разрешены запросы с пустым списком products."""
         request = RepeaterScoringRequest(
-            phone=PHONE,
+            user_data=user_data_factory(),
             products=[],
         )
 
         assert request.products == []
 
-    def test_missing_phone_data(self) -> None:
+    def test_missing_user_data(self) -> None:
         """Отсутствует обязательное поле."""
         with pytest.raises(ValidationError):
-            RepeaterScoringRequest(products=[])     # type: ignore[call-arg]
+            RepeaterScoringRequest(products=[])          # type: ignore[call-arg]
 
-    def test_schema_forbids_additional_field(
-        self, credit_product_factory
-    ) -> None:
+    def test_schema_forbids_extra_field(self, user_data_factory) -> None:
         """Дополнительные поля запрещены."""
         with pytest.raises(ValidationError):
-            RepeaterScoringRequest(                 # type: ignore[call-arg]
-                phone=PHONE,
-                products=[credit_product_factory()],
-                extra_field="value",
-            )
-
-    @pytest.mark.parametrize(
-        "phone",
-        [
-            pytest.param({"phone": "7123456789"}, id="10_digits"),
-            pytest.param({"phone": "712345678910"}, id="12_digits"),
-            pytest.param({"phone": "99123456789"}, id="first_digit_not_7"),
-            pytest.param({"phone": "7qwertyuiop"}, id="non_digits"),
-            pytest.param({"phone": ""}, id="no_phone"),
-            pytest.param({}, id="missing_field"),
-        ],
-    )
-    def test_phone_rejects_invalid_phone_data(
-        self, credit_product_factory, phone: str,
-    ) -> None:
-        """Схема корректно обрабатывает невалидные данные (номер телефона)."""
-        with pytest.raises(ValidationError):
-            RepeaterScoringRequest(
-                phone=phone,
-                products=[credit_product_factory()],
+            RepeaterScoringRequest(                   # type: ignore[call-arg]
+                user_data=user_data_factory(),
+                products=[],
+                extra_field="extra_field",
             )
 
 

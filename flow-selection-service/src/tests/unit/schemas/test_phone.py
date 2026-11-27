@@ -19,12 +19,11 @@ def test_phone_request_accepts_valid_data(phone: str) -> None:
 @pytest.mark.parametrize(
     "phone",
     [
-        pytest.param({"phone": "7123456789"}, id="10_digits"),
-        pytest.param({"phone": "712345678910"}, id="12_digits"),
-        pytest.param({"phone": "99123456789"}, id="first_digit_not_7"),
-        pytest.param({"phone": "7qwertyuiop"}, id="non_digits"),
-        pytest.param({"phone": ""}, id="no_phone"),
-        pytest.param({}, id="missing_field"),
+        pytest.param("7123456789", id="10_digits"),
+        pytest.param("712345678910", id="12_digits"),
+        pytest.param("99123456789", id="first_digit_not_7"),
+        pytest.param("7qwertyuiop", id="non_digits"),
+        pytest.param("", id="no_phone"),
     ],
 )
 def test_phone_request_rejects_invalid_data(phone: str) -> None:

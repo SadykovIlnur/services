@@ -1,0 +1,13 @@
+data_service:
+  base_url: "http://data-service:8010"
+  timeout: 5
+  retries:
+    max_attempts: 2
+    delay: 1
+redis:
+  url: "redis://redis:6379/0"
+  ttl: 86400
+  timeout: 2
+  retries:
+    max_attempts: 2
+    delay: 1

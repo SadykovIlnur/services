@@ -50,15 +50,6 @@ LOAN_ID_PATTERN = r"^loan_7\d{10}_\d{14}$"
 # Формат: {timestamp} из LOAN_ID_PATTERN
 LOAN_ID_TIMESTAMP_FORMAT = "%Y%m%d%H%M%S"
 
-# Минимально-допустимая длина названия кредитного продукта
-MIN_LENGTH_PRODUCT_NAME = 3
-
-# Минимально-допустимое значение age (возраст) для скоринга
-MIN_AGE = 18
-
-# Минимально-допустимое значение monthly_income (доход) для скоринга
-MIN_MONTHLY_INCOME = 10_000
-
 # Минимально-допустимое значение age (возраст) в schemas
 SCHEMAS_MIN_AGE = 0
 
@@ -67,9 +58,6 @@ SCHEMAS_MAX_AGE = 120
 
 # Минимально-допустимое значение monthly_income (доход) в schemas
 SCHEMAS_MIN_MONTHLY_INCOME = 0
-
-# Максимально-допустимое кол-во дней открытого кредита (правило 180 дней)
-MAX_OPEN_CREDIT_DAYS = 180
 
 # Названия кредитных продуктов
 MICRO_LOAN = "MicroLoan"
@@ -175,3 +163,17 @@ EXCLUDED_HANDLERS = (
 SERVICE_NAME = "scoring-service"
 
 DEFAULT_OTLP_ENDPOINT = "http://otel-collector:4317"
+
+# antifraud-service
+# Тип решения антифродинга
+type AntifraudDecisionType = Literal["passed", "rejected"]
+
+# Тип решения антифродинга (успех)
+ANTIFRAUD_PASSED: Final[AntifraudDecisionType] = "passed"
+
+# Тип решения антифродинга (отказ)
+ANTIFRAUD_REJECTED: Final[AntifraudDecisionType] = "rejected"
+
+# Эндпоинты antifraud-service
+ANTIFRAUD_PIONEER_ENDPOINT: Final[str] = "/api/antifraud/pioneer/check"
+ANTIFRAUD_REPEATER_ENDPOINT: Final[str] = "/api/antifraud/repeater/check"

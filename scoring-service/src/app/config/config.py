@@ -35,6 +35,16 @@ class DataServiceConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class AntifraudServiceConfig(BaseModel):
+    """Параметры подключения к antifraud-service."""
+
+    base_url: str
+    timeout: float = Field(..., gt=0)
+    retries: RetriesConfig
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class KafkaConfig(BaseModel):
     """Параметры подключения к Kafka."""
 
@@ -48,6 +58,7 @@ class AppConfig(BaseSettings):
     """Корневая конфигурация сервиса."""
 
     data_service: DataServiceConfig
+    antifraud_service: AntifraudServiceConfig
     kafka: KafkaConfig
 
     model_config = SettingsConfigDict(
