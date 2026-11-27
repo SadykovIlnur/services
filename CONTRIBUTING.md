@@ -1,9 +1,6 @@
 ## I. Запуск проекта (локально в Docker-контейнерах)
 
-1. Клонировать репозиторий 
-```bash
-git clone git@gitlab.shiftproject.tech:2222/shift-python-dev/2026-1/homeworks/sadykov-ii/services.git
-``` 
+1. Клонировать репозиторий.
  
 2. Создать и заполнить файл .env
 
@@ -39,10 +36,7 @@ docker compose down
 - установленный Prometheus на удаленном сервере;
 - установленная Grafana на удаленном сервере.
 
-2.  Клонируйте репозиторий:
-```bash
-git clone git@gitlab.shiftproject.tech:2222/shift-python-dev/2026-1/homeworks/sadykov-ii/services.git
-```
+2.  Клонируйте репозиторий.
  
 3. Соберите и опубликуйте Docker-образы сервисов (data-service, flow-selection-service, scoring-service) в GitLab Container Registry.
 

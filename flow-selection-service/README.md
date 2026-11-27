@@ -156,5 +156,4 @@ POST .../api/products
 
 ## Автор
 
-[Sadykov Ilnur (GitHub)](https://github.com/SadykovIlnur)\
-[Sadykov Ilnur (GitLab)](https://gitlab.shiftproject.tech/shift-python-dev/2026-1/homeworks/sadykov-ii)
+[Sadykov Ilnur (GitHub)](https://github.com/SadykovIlnur)

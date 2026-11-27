@@ -64,7 +64,7 @@ DB_ECHO — необходимость логирования SQL-запросо
 POSTGRES_USER — имя суперпользователя БД, которое создаётся при первом запуске контейнера.
 POSTGRES_PASSWORD — пароль пользователя POSTGRES_USER.
 POSTGRES_DB — имя базы данных, которая создаётся при первом запуске контейнера.
-ENABLE_METRICS - "включение(True)/выключение(False)" сбора всей телеметрии.
+ENABLE_METRICS - включение(True)/выключение(False) сбора всей телеметрии.
 APP_VERSION - версия приложения
 ```
 
@@ -99,5 +99,4 @@ APP_VERSION - версия приложения
 
 ## Автор
 
-[Sadykov Ilnur (GitHub)](https://github.com/SadykovIlnur)\
-[Sadykov Ilnur (GitLab)](https://gitlab.shiftproject.tech/shift-python-dev/2026-1/homeworks/sadykov-ii)
+[Sadykov Ilnur (GitHub)](https://github.com/SadykovIlnur)
